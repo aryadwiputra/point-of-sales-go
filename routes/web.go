@@ -13,6 +13,8 @@ import (
 	"app/handlers/dine"
 	"app/handlers/goodsreceivings"
 	"app/handlers/kitchen"
+	"app/handlers/loyalty"
+	"app/handlers/members"
 	"app/handlers/modifiers"
 	"app/handlers/payables"
 	"app/handlers/platform"
@@ -27,6 +29,7 @@ import (
 	"app/handlers/suppliers"
 	"app/handlers/transactions"
 	"app/handlers/transfers"
+	"app/handlers/vouchers"
 	"app/handlers/welcome"
 	"app/tenants"
 )
@@ -113,6 +116,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Get("/modifiers", modifiers.Index).Name("modifiers.index")
 	app.Post("/modifiers", modifiers.Store).Name("modifiers.store")
 	app.Post("/modifiers/options", modifiers.StoreModifier).Name("modifiers.options")
+
+	app.Get("/members", members.Index).Name("members.index")
+	app.Post("/members/upgrade", members.Upgrade).Name("members.upgrade")
+
+	app.Get("/vouchers", vouchers.Index).Name("vouchers.index")
+	app.Post("/vouchers", vouchers.Issue).Name("vouchers.issue")
+
+	app.Get("/loyalty", loyalty.Show).Name("loyalty.show")
 
 	platformGroup := route.Middleware(auth.Authenticate{}).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")

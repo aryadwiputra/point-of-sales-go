@@ -14,6 +14,8 @@ func createUsersTable(ctx context.Context) error {
 		table.String("email").Unique()
 		table.Timestamp("email_verified_at").Nullable()
 		table.String("password")
+		table.String("api_token").Nullable()
+		table.String("api_token_hash").Nullable()
 		table.RememberToken()
 		table.Timestamps()
 	})

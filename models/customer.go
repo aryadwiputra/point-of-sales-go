@@ -21,5 +21,7 @@ type Customer struct {
 	CreatedAt               time.Time  `json:"created_at"`
 	UpdatedAt               time.Time  `json:"updated_at"`
 
-	Receivables []Receivable `json:"receivables,omitzero" model:"has_many"`
+	Receivables  []Receivable          `json:"receivables,omitzero" model:"has_many"`
+	Vouchers     []CustomerVoucher     `json:"vouchers,omitzero" model:"has_many"`
+	PointHistory []LoyaltyPointHistory `json:"point_history,omitzero" model:"has_many"`
 }
