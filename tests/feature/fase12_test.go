@@ -1102,3 +1102,116 @@ func TestCartHoldAndResume(t *testing.T) {
 		t.Fatal("expected resume with an active cart to fail")
 	}
 }
+
+// TestShiftOpenAndClose checks opening a shift records the opening cash as a
+// movement, selling increments the summary, and closing computes the
+// expected total and the difference.
+func TestShiftOpenAndClose(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Shift Admin"},
+		"email":       {"shiftclose@example.com"},
+		"tenant_name": {"ShiftClose Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "ShiftClose Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "shiftclose@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Kopi Shift", Price: 15000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+	client.Get("/shifts").AssertOK()
+
+	// Open a shift with 50000 opening cash through the handler.
+	client.Post("/shifts/open", url.Values{
+		"opening_cash": {"50000"},
+		"warehouse_id": {itoa9(warehouse.ID)},
+	}).AssertRedirect("/shifts")
+
+	shift, err := model.Query[models.CashierShift]().
+		WhereEq("user_id", admin.ID).
+		WhereEq("status", "open").
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shift.OpeningCash != 50000 {
+		t.Fatalf("expected opening cash 50000, got %d", shift.OpeningCash)
+	}
+
+	movements, err := model.Query[models.ShiftCashMovement]().
+		WhereEq("cashier_shift_id", shift.ID).
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(movements) != 1 || movements[0].Type != "in" || movements[0].Amount != 50000 {
+		t.Fatalf("expected one 50000 movement, got %v", movements)
+	}
+
+	// Sell 1 unit (15000 cash).
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"20000"},
+	}).AssertRedirectContains("/transactions/")
+
+	// The summary: opening 50000 + cash sales 15000 = 65000 expected.
+	summary, err := actions.ShiftSummary(client.Context(), shift.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary.CashSalesTotal != 15000 || summary.TransactionsCount != 1 {
+		t.Fatalf("unexpected summary: %+v", summary)
+	}
+	if summary.ExpectedCash != 65000 {
+		t.Fatalf("expected expected-cash 65000, got %d", summary.ExpectedCash)
+	}
+
+	// Close the shift counting 60000: the difference is -5000.
+	closed, err := actions.CloseShift(client.Context(), actions.CloseShiftInput{
+		ShiftID:    shift.ID,
+		ActorID:    admin.ID,
+		ActualCash: 60000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if closed.Status != "closed" {
+		t.Fatalf("expected closed, got %s", closed.Status)
+	}
+	if closed.CashDifference != -5000 {
+		t.Fatalf("expected difference -5000, got %d", closed.CashDifference)
+	}
+
+	// Closing again fails.
+	if _, err := actions.CloseShift(client.Context(), actions.CloseShiftInput{
+		ShiftID:    shift.ID,
+		ActorID:    admin.ID,
+		ActualCash: 60000,
+	}); err == nil {
+		t.Fatal("expected closing a closed shift to fail")
+	}
+}
