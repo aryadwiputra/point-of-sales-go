@@ -12,6 +12,9 @@ export interface QueuedCheckout {
     tendered: number;
     note?: string | null;
     order_type: string;
+    customer_id?: number | null;
+    use_credit?: boolean;
+    manual_discount?: number;
 }
 
 const KEY = 'pos.pending_transactions';

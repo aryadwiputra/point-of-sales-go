@@ -99,7 +99,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
     const add = useForm({ product_id: 0, qty: 1, modifiers: [] as { modifier_id: number; modifier_group_id: number }[] });
     const update = useForm({ cart_id: 0, qty: 1 });
-    const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store', client_uuid: '', customer_id: null as number | null, use_credit: false });
+    const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store', client_uuid: '', customer_id: null as number | null, use_credit: false, manual_discount: 0 });
 
     const total = carts.reduce((sum, line) => sum + line.qty * line.price, 0);
 
@@ -237,8 +237,18 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                     <div className="mt-4 space-y-3 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
                         <div className="flex justify-between font-medium">
                             <span>{t('pos.total')}</span>
-                            <span>{rupiah(total)}</span>
+                            <span>{rupiah(total - (checkout.data.manual_discount ?? 0))}</span>
                         </div>
+
+                        <label className="block">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">{t('pos.manual_discount')}</span>
+                            <Input
+                                type="number"
+                                className="mt-1"
+                                value={checkout.data.manual_discount}
+                                onChange={(event) => checkout.setData('manual_discount', Number(event.target.value))}
+                            />
+                        </label>
 
                         <label className="block">
                             <span className="text-xs text-slate-500 dark:text-slate-400">{t('pos.payment_method')}</span>

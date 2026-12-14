@@ -109,6 +109,13 @@ func ProcessDineOrders() auth.Ability[models.User] {
 	})
 }
 
+// ApproveDiscount is the supervisor decision on a pending checkout discount.
+func ApproveDiscount() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
 // ProcessKitchen moves kitchen ticket items and clears tickets.
 func ProcessKitchen() auth.Ability[models.User] {
 	return orAdmin(func(_ context.Context, _ *models.User) error {
