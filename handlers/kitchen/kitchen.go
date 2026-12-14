@@ -18,7 +18,7 @@ func Board(r *web.Request) *web.Response {
 
 	tickets, err := model.Query[models.KitchenTicket]().
 		WhereEq("tenant_id", tenant.ID).
-		Where("status", "in", []string{"open", "ready"}).
+		WhereIn("status", []string{"open", "ready"}).
 		OrderBy("placed_at").
 		Get(r)
 	if err != nil {

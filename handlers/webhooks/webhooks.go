@@ -94,7 +94,7 @@ func Midtrans(r *web.Request) *web.Response {
 func findGatewayTender(r *web.Request, transactionID int64, orderID string) (models.TransactionTender, bool) {
 	tenders, err := model.Query[models.TransactionTender]().
 		WhereEq("transaction_id", transactionID).
-		Where("method", "in", []string{models.GatewayMidtrans, "qris", models.GatewayXendit}).
+		WhereIn("method", []string{models.GatewayMidtrans, "qris", models.GatewayXendit}).
 		Get(r)
 	if err != nil {
 		return models.TransactionTender{}, false
