@@ -411,3 +411,227 @@ func TestPriceListOverridesMemberPrice(t *testing.T) {
 		t.Fatalf("expected member total 20000, got %d", memberTx.GrandTotal)
 	}
 }
+
+// TestBundlePricingRule checks a bundle rule replaces the participants'
+// base total with the bundle price.
+func TestBundlePricingRule(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Bundle Admin"},
+		"email":       {"bundle@example.com"},
+		"tenant_name": {"Bundle Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Bundle Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "bundle@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	coffee := models.Product{TenantID: tenant.ID, Name: "Es Kopi", Price: 18000, IsActive: true}
+	if err := model.Create(client.Context(), &coffee); err != nil {
+		t.Fatal(err)
+	}
+	donut := models.Product{TenantID: tenant.ID, Name: "Donat", Price: 12000, IsActive: true}
+	if err := model.Create(client.Context(), &donut); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	rule := models.PricingRule{
+		TenantID:      tenant.ID,
+		Name:          "Bundle Sarapan",
+		Kind:          "bundle_price",
+		IsActive:      true,
+		Priority:      1,
+		TargetType:    "all",
+		CustomerScope: "all",
+		DiscountType:  "fixed_price",
+		DiscountValue: 25000, // bundle of 1 coffee + 1 donut for 25000
+	}
+	if err := model.Create(client.Context(), &rule); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := model.Create(client.Context(), &models.PricingRuleBundleItem{
+		PricingRuleID: rule.ID,
+		ProductID:     coffee.ID,
+		Qty:           1,
+		SortOrder:     0,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.PricingRuleBundleItem{
+		PricingRuleID: rule.ID,
+		ProductID:     donut.ID,
+		Qty:           1,
+		SortOrder:     1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(coffee.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(donut.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"30000"},
+	}).AssertRedirectContains("/transactions/")
+
+	transaction, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Base 30000 (18000 + 12000), bundle 25000 → discount 5000.
+	if transaction.Discount != 5000 {
+		t.Fatalf("expected discount 5000, got %d", transaction.Discount)
+	}
+	if transaction.GrandTotal != 25000 {
+		t.Fatalf("expected grand total 25000, got %d", transaction.GrandTotal)
+	}
+}
+
+// TestBuyXGetYPricingRule checks buy-X-get-Y: the buy items stay at full
+// price, the get items are free.
+func TestBuyXGetYPricingRule(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"BuyGet Admin"},
+		"email":       {"buyget@example.com"},
+		"tenant_name": {"BuyGet Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "BuyGet Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "buyget@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	coffee := models.Product{TenantID: tenant.ID, Name: "Es Kopi", Price: 18000, IsActive: true}
+	if err := model.Create(client.Context(), &coffee); err != nil {
+		t.Fatal(err)
+	}
+	donut := models.Product{TenantID: tenant.ID, Name: "Donat", Price: 12000, IsActive: true}
+	if err := model.Create(client.Context(), &donut); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	rule := models.PricingRule{
+		TenantID:      tenant.ID,
+		Name:          "Beli 1 Kopi Gratis Donat",
+		Kind:          "buy_x_get_y",
+		IsActive:      true,
+		Priority:      1,
+		TargetType:    "all",
+		CustomerScope: "all",
+		DiscountType:  "fixed_amount",
+		DiscountValue: 0,
+	}
+	if err := model.Create(client.Context(), &rule); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := model.Create(client.Context(), &models.PricingRuleBuyGetItem{
+		PricingRuleID: rule.ID,
+		ProductID:     coffee.ID,
+		Role:          "buy",
+		Qty:           1,
+		SortOrder:     0,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.PricingRuleBuyGetItem{
+		PricingRuleID: rule.ID,
+		ProductID:     donut.ID,
+		Role:          "get",
+		Qty:           1,
+		SortOrder:     1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(coffee.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(donut.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"30000"},
+	}).AssertRedirectContains("/transactions/")
+
+	transaction, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Donat (12000) is free; kopi stays.
+	if transaction.Discount != 12000 {
+		t.Fatalf("expected discount 12000, got %d", transaction.Discount)
+	}
+	if transaction.GrandTotal != 18000 {
+		t.Fatalf("expected grand total 18000, got %d", transaction.GrandTotal)
+	}
+}

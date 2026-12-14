@@ -12,13 +12,9 @@ import (
 )
 
 // Pricing engine (ported from Dikasir's PricingService): evaluate the
-// tenant's active pricing rules against a cart, applying the best
-// standard-discount / qty-break rule per line. Bundle and buy-X-get-Y kinds
-// are listed for preview but their complex stage is deferred.
-//
-// Rules are scoped by target (all/product/category) and customer scope
-// (all/walk_in/registered/member + loyalty tiers); the winner per line is the
-// highest priority, then the largest discount, then the oldest rule.
+// tenant's active pricing rules against a cart in three passes — complex
+// rules (bundle, buy-X-get-Y) consume whole cart quantities first, then the
+// simple rules (standard discount, qty break) apply to what is left.
 
 // PricingInput is one cart line for pricing evaluation.
 type PricingInput struct {
@@ -48,6 +44,15 @@ type PricingResult struct {
 	SubtotalAfter int64
 }
 
+// lineState is the mutable per-line state of the pricing passes.
+type lineState struct {
+	input     PricingInput
+	product   *models.Product
+	unitPrice int64
+	remaining int
+	discount  int64
+}
+
 // ApplyPricing evaluates active rules against the cart and returns per-line
 // discounts. It is the engine behind checkout: the caller subtracts
 // DiscountTotal from the cart total. A matching price list overrides the
@@ -73,57 +78,74 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 		return PricingResult{}, err
 	}
 
-	var productCache = map[int64]*models.Product{}
-	product := func(id int64) (*models.Product, error) {
-		if cached, ok := productCache[id]; ok {
-			return cached, nil
-		}
-
-		found, err := model.Find[models.Product](ctx, id)
-		if err != nil {
-			return nil, err
-		}
-
-		productCache[id] = &found
-
-		return &found, nil
-	}
-
-	result := PricingResult{Lines: make([]PricedLine, 0, len(lines))}
 	now := date.Now(ctx)
 
+	states := make([]*lineState, 0, len(lines))
 	for _, line := range lines {
-		item := models.Product{}
-		if found, err := product(line.ProductID); err == nil {
-			item = *found
+		state := &lineState{input: line, remaining: line.Qty}
+
+		product, err := model.Find[models.Product](ctx, line.ProductID)
+		if err == nil {
+			state.product = &product
+
+			// Unit price = effective base price + modifier delta. The price
+			// list replaces the catalog base; the delta stays on top.
+			state.unitPrice = line.Price
+			if override, ok := overrides[line.ProductID]; ok {
+				state.unitPrice = override + (line.Price - product.Price)
+			}
 		}
 
-		// Unit price = effective base price + modifier delta. The price list
-		// replaces the catalog base; the delta (line.Price - product price)
-		// stays on top.
-		unitPrice := line.Price
-		if override, ok := overrides[line.ProductID]; ok {
-			unitPrice = override + (line.Price - item.Price)
+		states = append(states, state)
+	}
+
+	// Pass 1: complex rules consume whole quantities.
+	complexRules := make([]models.PricingRule, 0)
+	for i := range rules {
+		if rules[i].Kind == "bundle_price" || rules[i].Kind == "buy_x_get_y" {
+			complexRules = append(complexRules, rules[i])
+		}
+	}
+
+	if err := applyComplexStage(ctx, complexRules, states); err != nil {
+		return PricingResult{}, err
+	}
+
+	// Pass 2: simple rules on the remaining quantities.
+	for i := range states {
+		state := states[i]
+
+		if state.remaining <= 0 || state.product == nil {
+			continue
 		}
 
-		baseTotal := unitPrice * int64(line.Qty)
+		rule := bestSimpleRule(rules, state.product, state.remaining, state.unitPrice, customer, now)
+		if rule == nil {
+			continue
+		}
 
-		rule := bestRuleFor(ctx, rules, &item, line.Qty, unitPrice, customer, now)
+		discount := lineDiscount(rule, state.unitPrice, state.remaining)
+		state.discount += discount
+		state.remaining = 0
+	}
 
-		discount := int64(0)
-		if rule != nil {
-			discount = lineDiscount(rule, line.Price, line.Qty)
+	result := PricingResult{Lines: make([]PricedLine, 0, len(states))}
+
+	for i := range states {
+		state := states[i]
+		baseTotal := state.unitPrice * int64(state.input.Qty)
+		discount := state.discount
+		if discount > baseTotal {
+			discount = baseTotal
 		}
 
 		result.Lines = append(result.Lines, PricedLine{
-			CartID:    line.CartID,
-			ProductID: line.ProductID,
-			Qty:       line.Qty,
+			CartID:    state.input.CartID,
+			ProductID: state.input.ProductID,
+			Qty:       state.input.Qty,
 			BaseTotal: baseTotal,
 			LineTotal: baseTotal - discount,
 			Discount:  discount,
-			RuleID:    ruleID(rule),
-			RuleName:  ruleName(rule),
 		})
 	}
 
@@ -136,9 +158,10 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 	return result, nil
 }
 
-// bestRuleFor returns the rule giving the line's biggest discount:
-// highest priority, then biggest discount, then lowest id.
-func bestRuleFor(ctx context.Context, rules []models.PricingRule, product *models.Product, qty int, unitPrice int64, customer *models.Customer, now time.Time) *models.PricingRule {
+// bestSimpleRule returns the simple rule (standard discount, qty break)
+// giving the line's biggest discount among those whose scope, target, window,
+// and quantity threshold match.
+func bestSimpleRule(rules []models.PricingRule, product *models.Product, qty int, unitPrice int64, customer *models.Customer, now time.Time) *models.PricingRule {
 	var best *models.PricingRule
 
 	bestDiscount := int64(-1)
@@ -146,11 +169,11 @@ func bestRuleFor(ctx context.Context, rules []models.PricingRule, product *model
 	for i := range rules {
 		rule := &rules[i]
 
+		if rule.Kind == "bundle_price" || rule.Kind == "buy_x_get_y" {
+			continue // handled by the complex pass
+		}
 		if !matchesScope(rule, customer) || !matchesTarget(rule, product) || !ruleWindowOpen(rule, now) {
 			continue
-		}
-		if rule.Kind == "bundle_price" || rule.Kind == "buy_x_get_y" {
-			continue // complex stages deferred
 		}
 		if rule.Kind == "qty_break" && qty < ruleMinQty(rule) {
 			continue
@@ -183,22 +206,6 @@ func ruleMinQty(rule *models.PricingRule) int {
 	}
 
 	return 1
-}
-
-func ruleID(rule *models.PricingRule) int64 {
-	if rule == nil {
-		return 0
-	}
-
-	return rule.ID
-}
-
-func ruleName(rule *models.PricingRule) string {
-	if rule == nil {
-		return ""
-	}
-
-	return rule.Name
 }
 
 func lineDiscount(rule *models.PricingRule, unitPrice int64, qty int) int64 {
