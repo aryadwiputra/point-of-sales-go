@@ -233,6 +233,22 @@ func SettleDineOrder(ctx context.Context, in SettleDineOrderInput) (*models.Tran
 
 		total = pricingResult.SubtotalAfter
 
+		// PPN: exclusive lines add tax on top, inclusive lines carve it out.
+		taxLines := make([]TaxLine, 0, len(items))
+		for _, item := range items {
+			taxLine := TaxLine{LineTotal: int64(item.Qty) * item.Price}
+
+			if product, err := model.Find[models.Product](ctx, item.ProductID); err == nil {
+				taxLine.TaxType = product.TaxType
+				taxLine.TaxRate = product.TaxRate
+			}
+
+			taxLines = append(taxLines, taxLine)
+		}
+
+		tax := CalculateTax(ctx, order.TenantID, taxLines, DefaultTaxRate(ctx, order.TenantID))
+		total += tax.ExclusiveTax
+
 		paymentMethod := in.PaymentMethod
 		if paymentMethod == "" {
 			paymentMethod = "cash"
@@ -260,6 +276,8 @@ func SettleDineOrder(ctx context.Context, in SettleDineOrderInput) (*models.Tran
 			Change:         change,
 			Discount:       pricingResult.DiscountTotal,
 			GrandTotal:     total,
+			TaxRate:        &tax.TaxRate,
+			TaxTotal:       tax.TaxTotal,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,
 			OrderType:      "in_store",

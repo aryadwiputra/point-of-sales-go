@@ -281,8 +281,11 @@ func TestCheckoutWithStoreCredit(t *testing.T) {
 	if transaction.CreditUsed != 15000 {
 		t.Fatalf("expected credit used 15000, got %d", transaction.CreditUsed)
 	}
-	if transaction.GrandTotal != 5000 {
-		t.Fatalf("expected grand total 5000, got %d", transaction.GrandTotal)
+	if transaction.GrandTotal != 7200 {
+		t.Fatalf("expected grand total 7200 (20000 + PPN 2200 - credit 15000), got %d", transaction.GrandTotal)
+	}
+	if transaction.TaxTotal != 2200 {
+		t.Fatalf("expected tax total 2200, got %d", transaction.TaxTotal)
 	}
 
 	credit, err := model.Query[models.CustomerCredit]().
@@ -375,7 +378,7 @@ func TestPriceListOverridesMemberPrice(t *testing.T) {
 	}).AssertRedirect("/pos")
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"25000"},
+		"tendered":       {"28000"},
 	}).AssertRedirectContains("/transactions/")
 
 	walkIn, err := model.Query[models.Transaction]().
@@ -385,8 +388,8 @@ func TestPriceListOverridesMemberPrice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if walkIn.GrandTotal != 25000 {
-		t.Fatalf("expected walk-in total 25000, got %d", walkIn.GrandTotal)
+	if walkIn.GrandTotal != 27750 {
+		t.Fatalf("expected walk-in total 27750 (25000 + PPN 2750), got %d", walkIn.GrandTotal)
 	}
 
 	// Member: price list price.
@@ -398,7 +401,7 @@ func TestPriceListOverridesMemberPrice(t *testing.T) {
 	}).AssertRedirect("/pos")
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"25000"},
+		"tendered":       {"23000"},
 		"customer_id":    {itoa9(member.ID)},
 	}).AssertRedirectContains("/transactions/")
 
@@ -409,8 +412,8 @@ func TestPriceListOverridesMemberPrice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if memberTx.GrandTotal != 20000 {
-		t.Fatalf("expected member total 20000, got %d", memberTx.GrandTotal)
+	if memberTx.GrandTotal != 22200 {
+		t.Fatalf("expected member total 22200 (20000 + PPN 2200), got %d", memberTx.GrandTotal)
 	}
 }
 
@@ -520,8 +523,8 @@ func TestBundlePricingRule(t *testing.T) {
 	if transaction.Discount != 5000 {
 		t.Fatalf("expected discount 5000, got %d", transaction.Discount)
 	}
-	if transaction.GrandTotal != 25000 {
-		t.Fatalf("expected grand total 25000, got %d", transaction.GrandTotal)
+	if transaction.GrandTotal != 27750 {
+		t.Fatalf("expected grand total 27750 (25000 + PPN 2750), got %d", transaction.GrandTotal)
 	}
 }
 
@@ -633,8 +636,8 @@ func TestBuyXGetYPricingRule(t *testing.T) {
 	if transaction.Discount != 12000 {
 		t.Fatalf("expected discount 12000, got %d", transaction.Discount)
 	}
-	if transaction.GrandTotal != 18000 {
-		t.Fatalf("expected grand total 18000, got %d", transaction.GrandTotal)
+	if transaction.GrandTotal != 19980 {
+		t.Fatalf("expected grand total 19980 (18000 + PPN 1980), got %d", transaction.GrandTotal)
 	}
 }
 
@@ -690,7 +693,7 @@ func TestSalesReportAndExport(t *testing.T) {
 	}).AssertRedirect("/pos")
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"20000"},
+		"tendered":       {"23000"},
 	}).AssertRedirectContains("/transactions/")
 
 	client.Get("/pos").AssertOK()
@@ -700,14 +703,14 @@ func TestSalesReportAndExport(t *testing.T) {
 	}).AssertRedirect("/pos")
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"20000"},
+		"tendered":       {"23000"},
 	}).AssertRedirectContains("/transactions/")
 
 	client.Get("/reports/sales").AssertOK().AssertInertia("Reports/Sales").
 		AssertInertiaMatches(func(props *webtest.JSON) {
 			props.Count("transactions", 2)
 			props.Equals("summary.transactions", 2)
-			props.Equals("summary.gross_total", 40000)
+			props.Equals("summary.gross_total", 44400)
 		})
 
 	client.Get("/reports/sales/export").AssertOK()
@@ -913,7 +916,7 @@ func TestSalesReturnDraftAndComplete(t *testing.T) {
 	}).AssertRedirect("/pos")
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"20000"},
+		"tendered":       {"23000"},
 		"customer_id":    {itoa9(customer.ID)},
 	}).AssertRedirectContains("/transactions/")
 
@@ -1175,19 +1178,19 @@ func TestShiftOpenAndClose(t *testing.T) {
 	}).AssertRedirect("/pos")
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"20000"},
+		"tendered":       {"23000"},
 	}).AssertRedirectContains("/transactions/")
 
-	// The summary: opening 50000 + cash sales 15000 = 65000 expected.
+	// The summary: opening 50000 + cash sales 16650 (incl. PPN) = 66650.
 	summary, err := actions.ShiftSummary(client.Context(), shift.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summary.CashSalesTotal != 15000 || summary.TransactionsCount != 1 {
+	if summary.CashSalesTotal != 16650 || summary.TransactionsCount != 1 {
 		t.Fatalf("unexpected summary: %+v", summary)
 	}
-	if summary.ExpectedCash != 65000 {
-		t.Fatalf("expected expected-cash 65000, got %d", summary.ExpectedCash)
+	if summary.ExpectedCash != 66650 {
+		t.Fatalf("expected expected-cash 66650 (50000 + 15000 + PPN 1650), got %d", summary.ExpectedCash)
 	}
 
 	// Close the shift counting 60000: the difference is -5000.
@@ -1202,8 +1205,8 @@ func TestShiftOpenAndClose(t *testing.T) {
 	if closed.Status != "closed" {
 		t.Fatalf("expected closed, got %s", closed.Status)
 	}
-	if closed.CashDifference != -5000 {
-		t.Fatalf("expected difference -5000, got %d", closed.CashDifference)
+	if closed.CashDifference != -6650 {
+		t.Fatalf("expected difference -6650, got %d", closed.CashDifference)
 	}
 
 	// Closing again fails.
@@ -1213,5 +1216,88 @@ func TestShiftOpenAndClose(t *testing.T) {
 		ActualCash: 60000,
 	}); err == nil {
 		t.Fatal("expected closing a closed shift to fail")
+	}
+}
+
+// TestTaxExclusiveAndInclusive checks PPN: exclusive lines add tax on top,
+// inclusive lines carve it out of the total.
+func TestTaxExclusiveAndInclusive(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Tax Admin"},
+		"email":       {"tax@example.com"},
+		"tenant_name": {"Tax Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Tax Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "tax@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	exclusive := models.Product{TenantID: tenant.ID, Name: "Kopi", Price: 10000, IsActive: true, TaxType: "exclusive", TaxRate: 11}
+	if err := model.Create(client.Context(), &exclusive); err != nil {
+		t.Fatal(err)
+	}
+
+	inclusive := models.Product{TenantID: tenant.ID, Name: "Air Mineral", Price: 11000, IsActive: true, TaxType: "inclusive", TaxRate: 11}
+	if err := model.Create(client.Context(), &inclusive); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(exclusive.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(inclusive.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"23000"},
+	}).AssertRedirectContains("/transactions/")
+
+	transaction, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Exclusive 10000 → tax 1100 on top; inclusive 11000 → tax carved out
+	// (11000 - 11000/1.11 = 1090.09 → 1090), grand total unchanged. Total
+	// tax = 2190; the grand total grows only by the exclusive tax.
+	if transaction.TaxTotal != 2190 {
+		t.Fatalf("expected tax total 2190 (1100 + 1090), got %d", transaction.TaxTotal)
+	}
+	if transaction.GrandTotal != 22100 {
+		t.Fatalf("expected grand total 22100 (21000 + exclusive PPN 1100), got %d", transaction.GrandTotal)
 	}
 }

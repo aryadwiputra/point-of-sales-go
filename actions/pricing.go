@@ -34,6 +34,8 @@ type PricedLine struct {
 	Discount  int64
 	RuleID    int64
 	RuleName  string
+	TaxType   string
+	TaxRate   float64
 }
 
 // PricingResult is the preview of a cart's pricing.
@@ -139,14 +141,20 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 			discount = baseTotal
 		}
 
-		result.Lines = append(result.Lines, PricedLine{
+		line := PricedLine{
 			CartID:    state.input.CartID,
 			ProductID: state.input.ProductID,
 			Qty:       state.input.Qty,
 			BaseTotal: baseTotal,
 			LineTotal: baseTotal - discount,
 			Discount:  discount,
-		})
+		}
+		if state.product != nil {
+			line.TaxType = state.product.TaxType
+			line.TaxRate = state.product.TaxRate
+		}
+
+		result.Lines = append(result.Lines, line)
 	}
 
 	for _, item := range result.Lines {

@@ -196,8 +196,8 @@ func TestCheckoutAppliesPricingRule(t *testing.T) {
 	if transaction.Discount != 1800 {
 		t.Fatalf("expected discount 1800, got %d", transaction.Discount)
 	}
-	if transaction.GrandTotal != 16200 {
-		t.Fatalf("expected grand total 16200, got %d", transaction.GrandTotal)
+	if transaction.GrandTotal != 17982 {
+		t.Fatalf("expected grand total 17982 (16200 + PPN 1782), got %d", transaction.GrandTotal)
 	}
 }
 
@@ -218,7 +218,7 @@ func TestCheckoutWithModifierSnapshotsToDetail(t *testing.T) {
 
 	client.Post("/pos/checkout", url.Values{
 		"payment_method": {"cash"},
-		"tendered":       {"25000"},
+		"tendered":       {"26000"},
 	}).AssertRedirectContains("/transactions/")
 
 	detail, err := model.Query[models.TransactionDetail]().

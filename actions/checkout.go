@@ -109,6 +109,16 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 
 		total = pricingResult.SubtotalAfter
 
+		// PPN: exclusive lines add tax on top, inclusive lines carve it out.
+		// Tax applies to the discounted line totals, like Dikasir.
+		taxLines := make([]TaxLine, 0, len(pricingResult.Lines))
+		for _, line := range pricingResult.Lines {
+			taxLines = append(taxLines, TaxLine{LineTotal: line.LineTotal, TaxType: line.TaxType, TaxRate: line.TaxRate})
+		}
+
+		tax := CalculateTax(ctx, shift.TenantID, taxLines, DefaultTaxRate(ctx, shift.TenantID))
+		total += tax.ExclusiveTax
+
 		// Store credit pays part of the total when requested.
 		creditUsed := int64(0)
 		if in.UseCredit && in.CustomerID != nil {
@@ -151,6 +161,8 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			Discount:       pricingResult.DiscountTotal,
 			CreditUsed:     creditUsed,
 			GrandTotal:     total,
+			TaxRate:        &tax.TaxRate,
+			TaxTotal:       tax.TaxTotal,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,
 			OrderType:      orderType(in.OrderType),

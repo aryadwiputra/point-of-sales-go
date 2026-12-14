@@ -291,11 +291,11 @@ func TestDineOrderSettlement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if transaction.GrandTotal != 24000 {
-		t.Errorf("expected grand total 24000, got %d", transaction.GrandTotal)
+	if transaction.GrandTotal != 26640 {
+		t.Errorf("expected grand total 26640 (24000 + PPN 2640), got %d", transaction.GrandTotal)
 	}
-	if transaction.Change != 6000 {
-		t.Errorf("expected change 6000, got %d", transaction.Change)
+	if transaction.Change != 3360 {
+		t.Errorf("expected change 3360, got %d", transaction.Change)
 	}
 
 	settled, err := model.Find[models.DineOrder](client.Context(), order.ID)

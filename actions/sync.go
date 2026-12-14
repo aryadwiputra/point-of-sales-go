@@ -93,6 +93,22 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 
 		total = pricingResult.SubtotalAfter
 
+		// PPN: exclusive lines add tax on top, inclusive lines carve it out.
+		taxLines := make([]TaxLine, 0, len(in.Lines))
+		for _, line := range in.Lines {
+			taxLine := TaxLine{LineTotal: int64(line.Qty) * line.Price}
+
+			if product, err := model.Find[models.Product](ctx, line.ProductID); err == nil {
+				taxLine.TaxType = product.TaxType
+				taxLine.TaxRate = product.TaxRate
+			}
+
+			taxLines = append(taxLines, taxLine)
+		}
+
+		tax := CalculateTax(ctx, in.TenantID, taxLines, DefaultTaxRate(ctx, in.TenantID))
+		total += tax.ExclusiveTax
+
 		// Store credit pays part of the total when requested.
 		creditUsed := int64(0)
 		if in.UseCredit && in.CustomerID != nil {
@@ -134,6 +150,8 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			Discount:       pricingResult.DiscountTotal,
 			CreditUsed:     creditUsed,
 			GrandTotal:     total,
+			TaxRate:        &tax.TaxRate,
+			TaxTotal:       tax.TaxTotal,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,
 			OrderType:      orderType(in.OrderType),

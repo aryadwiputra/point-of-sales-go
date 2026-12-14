@@ -127,7 +127,7 @@ func TestSyncCreatesTransactionOffline(t *testing.T) {
 			{"product_id": product.ID, "qty": 2, "price": product.Price},
 		},
 		"payment_method": "cash",
-		"tendered":       10000,
+		"tendered":       12000,
 	}
 
 	sync := client.WithToken(token)
@@ -142,8 +142,8 @@ func TestSyncCreatesTransactionOffline(t *testing.T) {
 	if len(transactions) != 1 {
 		t.Fatalf("transactions = %d, want 1", len(transactions))
 	}
-	if transactions[0].GrandTotal != 10000 {
-		t.Errorf("grand total = %d, want 10000", transactions[0].GrandTotal)
+	if transactions[0].GrandTotal != 11100 {
+		t.Errorf("grand total = %d, want 11100", transactions[0].GrandTotal)
 	}
 
 	// Replaying the same uuid returns the existing transaction, not a new one.
@@ -191,7 +191,7 @@ func TestSessionSyncFlush(t *testing.T) {
 			{"product_id": product.ID, "qty": 1, "price": product.Price},
 		},
 		"payment_method": "cash",
-		"tendered":       10000,
+		"tendered":       12000,
 	}).AssertStatus(200)
 
 	transactions, err := model.Query[models.Transaction]().

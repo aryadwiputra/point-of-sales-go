@@ -19,6 +19,9 @@ type Transaction struct {
 	Discount         int64     `json:"discount" db:",default"`
 	CreditUsed       int64     `json:"credit_used" db:",default"`
 	GrandTotal       int64     `json:"grand_total" db:",default"`
+	TaxRate          *float64  `json:"tax_rate"`
+	TaxTotal         int64     `json:"tax_total" db:",default"`
+	CustomerNPWP     *string   `json:"customer_npwp"`
 	PaymentMethod    string    `json:"payment_method" db:",default"`
 	PaymentStatus    string    `json:"payment_status" db:",default"`
 	PaymentReference *string   `json:"payment_reference"`

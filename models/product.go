@@ -13,6 +13,8 @@ type Product struct {
 	Price      int64     `json:"price" db:",default"`
 	Cost       int64     `json:"cost" db:",default"`
 	CategoryID *int64    `json:"category_id"`
+	TaxType    string    `json:"tax_type" db:",default"`
+	TaxRate    float64   `json:"tax_rate" db:",default"`
 	IsActive   bool      `json:"is_active" db:",default"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
