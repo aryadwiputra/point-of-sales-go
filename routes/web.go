@@ -72,6 +72,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Patch("/pos/cart", pos.UpdateCart).Name("pos.cart.update")
 	app.Post("/pos/checkout", pos.Checkout).Name("pos.checkout")
 	app.Post("/pos/sync", pos.Sync).Name("pos.sync")
+	app.Post("/pos/hold", pos.Hold).Name("pos.hold")
+	app.Post("/pos/resume", pos.Resume).Name("pos.resume")
 
 	app.Get("/transactions", transactions.Index).Name("transactions.index")
 	app.Get("/transactions/{transaction}", transactions.Show).Name("transactions.show")

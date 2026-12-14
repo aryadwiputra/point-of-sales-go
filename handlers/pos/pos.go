@@ -79,6 +79,11 @@ func Show(r *web.Request) *web.Response {
 		creditByCustomer[credit.CustomerID] += credit.Balance
 	}
 
+	heldCarts, err := actions.HeldCarts(r, user.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	shift, _ := openShift(r, user.ID)
 
 	var gatewayReady bool
@@ -91,6 +96,7 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("POS", inertia.Props{
 		"products":         products,
 		"carts":            carts,
+		"heldCarts":        heldCarts,
 		"modifierGroups":   groups,
 		"productGroups":    productGroups,
 		"customers":        customers,
@@ -195,4 +201,36 @@ func openShift(r *web.Request, cashierID int64) (*models.CashierShift, error) {
 	}
 
 	return &shift, nil
+}
+
+// Hold parks the cashier's active cart under a hold id.
+func Hold(r *web.Request) *web.Response {
+	form, err := r.Validate[struct {
+		Label string `json:"label"`
+	}]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if _, err := actions.HoldCart(r, models.CurrentUser(r).ID, form.Label); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Back()
+}
+
+// Resume activates a held cart.
+func Resume(r *web.Request) *web.Response {
+	form, err := r.Validate[struct {
+		HoldID string `json:"hold_id"`
+	}]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := actions.ResumeHold(r, models.CurrentUser(r).ID, form.HoldID); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Back()
 }

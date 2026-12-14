@@ -13,6 +13,7 @@ type Cart struct {
 	Qty         int        `json:"qty" db:",default"`
 	Price       int64      `json:"price" db:",default"`
 	HoldID      *string    `json:"hold_id"`
+	HoldLabel   *string    `json:"hold_label"`
 	HeldAt      *time.Time `json:"held_at"`
 	Note        *string    `json:"note"`
 	CreatedAt   time.Time  `json:"created_at"`

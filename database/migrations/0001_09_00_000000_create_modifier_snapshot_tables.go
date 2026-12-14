@@ -9,8 +9,14 @@ import (
 // createModifierSnapshotTables adds cart_modifiers (modifier options chosen on
 // a cart line) and transaction_detail_modifiers (the receipt trail of those
 // options). Both snapshot name + price delta so history stays intact when an
-// option changes.
+// option changes. It also adds carts.hold_label (the label of a held cart).
 func createModifierSnapshotTables(ctx context.Context) error {
+	if err := schema.Alter(ctx, "carts", func(table *schema.Blueprint) {
+		table.String("hold_label").Nullable()
+	}); err != nil {
+		return err
+	}
+
 	if err := schema.Create(ctx, "cart_modifiers", func(table *schema.Blueprint) {
 		table.ID()
 		table.ForeignID("tenant_id").Constrained().References("tenants")

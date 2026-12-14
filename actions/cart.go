@@ -3,8 +3,11 @@ package actions
 import (
 	"context"
 	"fmt"
+	"strings"
+	"time"
 
 	"go.laravel.com/model"
+	"go.laravel.com/str"
 
 	"app/models"
 )
@@ -252,6 +255,126 @@ func deleteCartModifiers(ctx context.Context, cartID int64) error {
 
 	for _, modifier := range modifiers {
 		if err := model.Delete(ctx, &modifier); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// HoldCart parks the cashier's active cart lines under a hold id and label
+// (a held cart can be resumed later; one hold per cashier at a time).
+func HoldCart(ctx context.Context, cashierID int64, label string) (string, error) {
+	lines, err := model.Query[models.Cart]().
+		WhereEq("cashier_id", cashierID).
+		WhereNull("hold_id").
+		Get(ctx)
+	if err != nil {
+		return "", err
+	}
+	if len(lines) == 0 {
+		return "", fmt.Errorf("keranjang kosong, tidak ada yang bisa ditahan")
+	}
+
+	holdID := "HOLD-" + strings.ToUpper(str.Random(10))
+	if label == "" {
+		label = "Transaksi " + time.Now().Format("15:04")
+	}
+
+	for i := range lines {
+		lines[i].HoldID = &holdID
+		lines[i].HoldLabel = &label
+		now := time.Now()
+		lines[i].HeldAt = &now
+
+		if err := model.Save(ctx, &lines[i]); err != nil {
+			return "", err
+		}
+	}
+
+	return holdID, nil
+}
+
+// HeldCarts lists the cashier's held carts grouped by hold id, with the
+// label, held time, total qty, and total value.
+func HeldCarts(ctx context.Context, cashierID int64) ([]HeldCart, error) {
+	lines, err := model.Query[models.Cart]().
+		WhereEq("cashier_id", cashierID).
+		WhereNotNull("hold_id").
+		Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	byHold := map[string]*HeldCart{}
+	order := make([]string, 0)
+
+	for _, line := range lines {
+		hold := byHold[*line.HoldID]
+		if hold == nil {
+			hold = &HeldCart{HoldID: *line.HoldID}
+			if line.HoldLabel != nil {
+				hold.Label = *line.HoldLabel
+			}
+			if line.HeldAt != nil {
+				hold.HeldAt = *line.HeldAt
+			}
+
+			order = append(order, hold.HoldID)
+			byHold[hold.HoldID] = hold
+		}
+
+		hold.ItemsCount += line.Qty
+		hold.Total += int64(line.Qty) * line.Price
+	}
+
+	out := make([]HeldCart, 0, len(order))
+	for _, holdID := range order {
+		out = append(out, *byHold[holdID])
+	}
+
+	return out, nil
+}
+
+// HeldCart is one held cart in the summary list.
+type HeldCart struct {
+	HoldID     string    `json:"hold_id"`
+	Label      string    `json:"label"`
+	HeldAt     time.Time `json:"held_at"`
+	ItemsCount int       `json:"items_count"`
+	Total      int64     `json:"total"`
+}
+
+// ResumeHold activates a held cart (the cashier must have no active lines).
+func ResumeHold(ctx context.Context, cashierID int64, holdID string) error {
+	active, err := model.Query[models.Cart]().
+		WhereEq("cashier_id", cashierID).
+		WhereNull("hold_id").
+		Count(ctx)
+	if err != nil {
+		return err
+	}
+	if active > 0 {
+		return fmt.Errorf("selesaikan atau tahan transaksi aktif terlebih dahulu")
+	}
+
+	lines, err := model.Query[models.Cart]().
+		WhereEq("cashier_id", cashierID).
+		WhereEq("hold_id", holdID).
+		Get(ctx)
+	if err != nil {
+		return err
+	}
+	if len(lines) == 0 {
+		return fmt.Errorf("transaksi ditahan tidak ditemukan")
+	}
+
+	for i := range lines {
+		lines[i].HoldID = nil
+		lines[i].HoldLabel = nil
+		lines[i].HeldAt = nil
+
+		if err := model.Save(ctx, &lines[i]); err != nil {
 			return err
 		}
 	}

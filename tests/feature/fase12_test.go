@@ -1012,3 +1012,93 @@ func TestSalesReturnDraftAndComplete(t *testing.T) {
 		t.Fatal("expected an over-remaining return to fail")
 	}
 }
+
+// TestCartHoldAndResume checks hold parks the active cart under a hold id
+// and resume brings it back when no active cart exists.
+func TestCartHoldAndResume(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Hold Admin"},
+		"email":       {"hold@example.com"},
+		"tenant_name": {"Hold Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Hold Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "hold@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Kopi Hold", Price: 12000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"2"},
+	}).AssertRedirect("/pos")
+
+	// Hold the active cart.
+	holdID, err := actions.HoldCart(client.Context(), admin.ID, "meja 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	active, err := model.Query[models.Cart]().
+		WhereEq("cashier_id", admin.ID).
+		WhereNull("hold_id").
+		Count(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if active != 0 {
+		t.Fatalf("expected no active lines after hold, got %d", active)
+	}
+
+	held, err := actions.HeldCarts(client.Context(), admin.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(held) != 1 || held[0].HoldID != holdID || held[0].Label != "meja 1" || held[0].ItemsCount != 2 {
+		t.Fatalf("unexpected held carts: %v", held)
+	}
+
+	// Resume it back.
+	if err := actions.ResumeHold(client.Context(), admin.ID, holdID); err != nil {
+		t.Fatal(err)
+	}
+
+	active, err = model.Query[models.Cart]().
+		WhereEq("cashier_id", admin.ID).
+		WhereNull("hold_id").
+		Count(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if active != 1 {
+		t.Fatalf("expected 1 active line after resume, got %d", active)
+	}
+
+	// Resuming with an active cart fails.
+	if _, err := actions.HoldCart(client.Context(), admin.ID, "meja 2"); err != nil {
+		t.Fatal(err)
+	}
+	client.Get("/pos").AssertOK()
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+
+	if err := actions.ResumeHold(client.Context(), admin.ID, holdID); err == nil {
+		t.Fatal("expected resume with an active cart to fail")
+	}
+}
