@@ -142,6 +142,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	platformGroup := route.Middleware(auth.Authenticate{}).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")
+	platformGroup.Post("/{tenant}/members", platform.AddMember).Name("platform.members.add")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
