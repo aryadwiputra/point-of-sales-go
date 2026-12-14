@@ -1,4 +1,7 @@
 import { Head } from '@inertiajs/react';
+import { IconHistory } from '@tabler/icons-react';
+import PageHeader from '@/components/ui/PageHeader';
+import Table from '@/components/ui/Table';
 
 interface Log {
     id: number;
@@ -17,38 +20,37 @@ export default function Index({ logs }: Props) {
     return (
         <>
             <Head title="Audit Trail" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Audit Trail</h1>
+            <PageHeader title="Audit Trail" description="Riwayat aktivitas pengguna di sistem." />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Waktu</th>
-                            <th className="py-2">Oleh</th>
-                            <th className="py-2">Event</th>
-                            <th className="py-2">Modul</th>
-                            <th className="py-2">Deskripsi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {logs.map((log) => (
-                            <tr key={log.id} className="border-b">
-                                <td className="py-2">{log.created_at}</td>
-                                <td className="py-2">{log.user?.name ?? '-'}</td>
-                                <td className="py-2">{log.event}</td>
-                                <td className="py-2">{log.module}</td>
-                                <td className="py-2">{log.description}</td>
-                            </tr>
-                        ))}
-                        {logs.length === 0 && (
-                            <tr>
-                                <td colSpan={5} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                                    Belum ada aktivitas.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+            <div className="mt-6">
+                <Table.Card icon={<IconHistory size={18} />} title="Log aktivitas" description={`${logs.length} aktivitas`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Waktu</Table.Th>
+                                <Table.Th>Oleh</Table.Th>
+                                <Table.Th>Event</Table.Th>
+                                <Table.Th>Modul</Table.Th>
+                                <Table.Th>Deskripsi</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {logs.length === 0 ? (
+                                <Table.Empty colSpan={5} message="Belum ada aktivitas." />
+                            ) : (
+                                logs.map((log) => (
+                                    <Table.Tr key={log.id}>
+                                        <Table.Td>{log.created_at}</Table.Td>
+                                        <Table.Td>{log.user?.name ?? '-'}</Table.Td>
+                                        <Table.Td>{log.event}</Table.Td>
+                                        <Table.Td>{log.module}</Table.Td>
+                                        <Table.Td>{log.description}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

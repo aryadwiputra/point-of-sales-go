@@ -1,4 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
+import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
+import PageHeader from '@/components/ui/PageHeader';
+import Select from '@/components/ui/Select';
+import Table from '@/components/ui/Table';
 
 interface Modifier {
     id: number;
@@ -27,81 +36,106 @@ export default function Index({ groups }: Props) {
     return (
         <>
             <Head title="Modifier Menu" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Modifier Menu</h1>
+            <PageHeader title="Modifier Menu" description="Kelompokkan modifier per grup menu." />
 
-                <form
-                    className="mt-4 flex gap-2"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        group.post('/modifiers', { preserveScroll: true, onSuccess: () => group.reset() });
-                    }}
-                >
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Nama grup (cth: Ukuran)"
-                        value={group.data.name}
-                        onChange={(e) => group.setData('name', e.target.value)}
-                    />
-                    <select
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        value={group.data.selection_type}
-                        onChange={(e) => group.setData('selection_type', e.target.value)}
+            <div className="mt-6 space-y-6">
+                <Card title="Tambah grup">
+                    <form
+                        className="flex flex-wrap items-end gap-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            group.post('/modifiers', { preserveScroll: true, onSuccess: () => group.reset() });
+                        }}
                     >
-                        <option value="single">Single</option>
-                        <option value="multiple">Multiple</option>
-                    </select>
-                    <button type="submit" className="rounded-lg bg-zinc-900 px-3 py-1 text-sm text-white">
-                        Tambah grup
-                    </button>
-                </form>
-
-                <div className="mt-4 space-y-4">
-                    {groups.map((g) => (
-                        <div key={g.id} className="rounded-lg border dark:border-zinc-700 p-4">
-                            <h2 className="text-sm font-medium">
-                                {g.name} <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({g.selection_type})</span>
-                            </h2>
-                            <ul className="mt-2 space-y-1 text-sm">
-                                {g.modifiers.map((modifier) => (
-                                    <li key={modifier.id} className="flex justify-between">
-                                        <span>
-                                            {modifier.name}
-                                            {modifier.is_default && <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500"> (default)</span>}
-                                        </span>
-                                        <span>{modifier.price_delta >= 0 ? '+' : ''}{modifier.price_delta}</span>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <form
-                                className="mt-2 flex gap-2"
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    option.setData('group_id', g.id);
-                                    option.post('/modifiers/options', { preserveScroll: true });
-                                }}
+                        <Field label="Nama grup">
+                            <Input
+                                value={group.data.name}
+                                onChange={(e) => group.setData('name', e.target.value)}
+                                placeholder="Nama grup (cth: Ukuran)"
+                            />
+                        </Field>
+                        <Field label="Tipe pilihan">
+                            <Select
+                                value={group.data.selection_type}
+                                onChange={(e) => group.setData('selection_type', e.target.value)}
+                                className="w-36"
                             >
-                                <input
-                                    className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                                    placeholder="Nama opsi"
+                                <option value="single">Single</option>
+                                <option value="multiple">Multiple</option>
+                            </Select>
+                        </Field>
+                        <Button type="submit" loading={group.processing}>
+                            Tambah grup
+                        </Button>
+                    </form>
+                </Card>
+
+                {groups.map((g) => (
+                    <Card
+                        key={g.id}
+                        title={g.name}
+                        description={`Pengaturan: ${g.selection_type}`}
+                        icon={<IconAdjustmentsHorizontal size={18} />}
+                    >
+                        <Table>
+                            <Table.Thead>
+                                <Table.Tr>
+                                    <Table.Th>Modifier</Table.Th>
+                                    <Table.Th align="right">Delta harga</Table.Th>
+                                </Table.Tr>
+                            </Table.Thead>
+                            <Table.Tbody>
+                                {g.modifiers.length === 0 ? (
+                                    <Table.Empty colSpan={2} message="Belum ada modifier." />
+                                ) : (
+                                    g.modifiers.map((modifier) => (
+                                        <Table.Tr key={modifier.id}>
+                                            <Table.Td>
+                                                <div className="flex items-center gap-2">
+                                                    {modifier.name}
+                                                    {modifier.is_default && <Badge tone="primary">default</Badge>}
+                                                </div>
+                                            </Table.Td>
+                                            <Table.Td align="right">
+                                                {modifier.price_delta >= 0 ? '+' : ''}
+                                                {modifier.price_delta}
+                                            </Table.Td>
+                                        </Table.Tr>
+                                    ))
+                                )}
+                            </Table.Tbody>
+                        </Table>
+
+                        <form
+                            className="mt-4 flex flex-wrap items-end gap-3"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                option.setData('group_id', g.id);
+                                option.post('/modifiers/options', { preserveScroll: true });
+                            }}
+                        >
+                            <Field label="Nama opsi">
+                                <Input
                                     value={option.data.name}
                                     onChange={(e) => option.setData('name', e.target.value)}
+                                    placeholder="Nama opsi"
                                 />
-                                <input
+                            </Field>
+                            <Field label="Delta">
+                                <Input
                                     type="number"
-                                    className="w-24 rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                                    placeholder="Delta"
                                     value={option.data.price_delta}
                                     onChange={(e) => option.setData('price_delta', Number(e.target.value))}
+                                    placeholder="Delta"
+                                    className="w-28"
                                 />
-                                <button type="submit" className="rounded border dark:border-zinc-700 px-2 py-1 text-sm">
-                                    Tambah opsi
-                                </button>
-                            </form>
-                        </div>
-                    ))}
-                </div>
+                            </Field>
+                            <Button type="submit" variant="secondary" loading={option.processing}>
+                                Tambah opsi
+                            </Button>
+                        </form>
+                    </Card>
+                ))}
             </div>
         </>
     );

@@ -1,4 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Checkbox from '@/components/ui/Checkbox';
+import Field from '@/components/ui/Field';
+import Fieldset from '@/components/ui/Fieldset';
+import Input from '@/components/ui/Input';
+import PageHeader from '@/components/ui/PageHeader';
+import Select from '@/components/ui/Select';
 
 interface Setting {
     id: number;
@@ -29,88 +37,79 @@ export default function Settings({ setting }: Props) {
     return (
         <>
             <Head title="Pengaturan Pembayaran" />
-            <div className="mx-auto max-w-lg p-6">
-                <h1 className="text-xl font-medium">Pengaturan Pembayaran</h1>
+            <PageHeader title="Pengaturan Pembayaran" />
 
+            <Card title="Gateway" className="mt-6 max-w-lg">
                 <form
-                    className="mt-4 space-y-3"
+                    className="space-y-5"
                     onSubmit={(e) => {
                         e.preventDefault();
                         form.post('/settings/payments', { preserveScroll: true });
                     }}
                 >
-                    <div>
-                        <label className="block text-sm font-medium">Gateway default</label>
-                        <select
-                            className="mt-1 w-full rounded border dark:border-zinc-700 px-2 py-1 text-sm"
+                    <Field label="Gateway default">
+                        <Select
                             value={form.data.default_gateway}
                             onChange={(e) => form.setData('default_gateway', e.target.value)}
                         >
                             <option value="midtrans">Midtrans</option>
                             <option value="xendit">Xendit</option>
-                        </select>
-                    </div>
+                        </Select>
+                    </Field>
 
-                    <fieldset className="rounded border dark:border-zinc-700 p-3">
-                        <legend className="px-1 text-sm font-medium">Midtrans (Snap)</legend>
-                        <label className="mt-2 flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
+                    <Fieldset legend="Midtrans (Snap)" className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                            <Checkbox
                                 checked={form.data.midtrans_enabled}
                                 onChange={(e) => form.setData('midtrans_enabled', e.target.checked)}
                             />
                             Aktifkan
                         </label>
-                        <input
-                            className="mt-2 w-full rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                            placeholder="Server key"
-                            value={form.data.midtrans_server_key}
-                            onChange={(e) => form.setData('midtrans_server_key', e.target.value)}
-                        />
-                        <label className="mt-2 flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
+                        <Field label="Server key">
+                            <Input
+                                placeholder="Server key"
+                                value={form.data.midtrans_server_key}
+                                onChange={(e) => form.setData('midtrans_server_key', e.target.value)}
+                            />
+                        </Field>
+                        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                            <Checkbox
                                 checked={form.data.midtrans_production}
                                 onChange={(e) => form.setData('midtrans_production', e.target.checked)}
                             />
                             Production
                         </label>
-                    </fieldset>
+                    </Fieldset>
 
-                    <fieldset className="rounded border dark:border-zinc-700 p-3">
-                        <legend className="px-1 text-sm font-medium">Xendit</legend>
-                        <label className="mt-2 flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
+                    <Fieldset legend="Xendit" className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                            <Checkbox
                                 checked={form.data.xendit_enabled}
                                 onChange={(e) => form.setData('xendit_enabled', e.target.checked)}
                             />
                             Aktifkan
                         </label>
-                        <input
-                            className="mt-2 w-full rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                            placeholder="Secret key"
-                            value={form.data.xendit_secret_key}
-                            onChange={(e) => form.setData('xendit_secret_key', e.target.value)}
-                        />
-                        <label className="mt-2 flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
+                        <Field label="Secret key">
+                            <Input
+                                placeholder="Secret key"
+                                value={form.data.xendit_secret_key}
+                                onChange={(e) => form.setData('xendit_secret_key', e.target.value)}
+                            />
+                        </Field>
+                        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                            <Checkbox
                                 checked={form.data.xendit_production}
                                 onChange={(e) => form.setData('xendit_production', e.target.checked)}
                             />
                             Production
                         </label>
-                    </fieldset>
+                    </Fieldset>
 
-                    <button
-                        type="submit"
-                        className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white"
-                    >
+                    <Button type="submit" loading={form.processing}>
                         Simpan
-                    </button>
+                    </Button>
                 </form>
-            </div>
+            </Card>
         </>
     );
 }

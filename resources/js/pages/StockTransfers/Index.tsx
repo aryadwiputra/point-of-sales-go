@@ -1,4 +1,8 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
+import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Transfer {
     id: number;
@@ -19,6 +23,13 @@ interface Props {
     warehouses: Warehouse[];
 }
 
+const tone: Record<string, BadgeTone> = {
+    draft: 'warning',
+    in_transit: 'primary',
+    completed: 'success',
+    cancelled: 'danger',
+};
+
 export default function Index({ transfers, warehouses }: Props) {
     const form = useForm({
         source_warehouse_id: 0,
@@ -29,33 +40,41 @@ export default function Index({ transfers, warehouses }: Props) {
     return (
         <>
             <Head title="Transfer Stok" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Transfer Stok</h1>
+            <PageHeader title="Transfer Stok" description="Riwayat transfer stok antar gudang." />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Dokumen</th>
-                            <th className="py-2">Status</th>
-                            <th className="py-2">Asal → Tujuan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {transfers.map((transfer) => (
-                            <tr key={transfer.id} className="border-b">
-                                <td className="py-2">
-                                    <Link href={`/stock-transfers/${transfer.id}`} className="underline">
-                                        {transfer.document_number}
-                                    </Link>
-                                </td>
-                                <td className="py-2">{transfer.status}</td>
-                                <td className="py-2">
-                                    {transfer.source_warehouse_id} → {transfer.destination_warehouse_id}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="mt-6">
+                <Table.Card title="Dokumen transfer" description={`${transfers.length} dokumen`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Dokumen</Table.Th>
+                                <Table.Th>Status</Table.Th>
+                                <Table.Th>Asal → Tujuan</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {transfers.length === 0 ? (
+                                <Table.Empty colSpan={3} message="Belum ada transfer." />
+                            ) : (
+                                transfers.map((transfer) => (
+                                    <Table.Tr key={transfer.id}>
+                                        <Table.Td>
+                                            <Link href={`/stock-transfers/${transfer.id}`} className="underline">
+                                                {transfer.document_number}
+                                            </Link>
+                                        </Table.Td>
+                                        <Table.Td>
+                                            <Badge tone={tone[transfer.status] ?? 'slate'}>{transfer.status}</Badge>
+                                        </Table.Td>
+                                        <Table.Td>
+                                            {transfer.source_warehouse_id} → {transfer.destination_warehouse_id}
+                                        </Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

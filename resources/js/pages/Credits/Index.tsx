@@ -1,4 +1,7 @@
 import { Head } from '@inertiajs/react';
+import { IconCreditCard } from '@tabler/icons-react';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Credit {
     id: number;
@@ -19,36 +22,35 @@ export default function Index({ credits }: Props) {
     return (
         <>
             <Head title="Kredit Pelanggan" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Kredit Pelanggan</h1>
+            <PageHeader title="Kredit Pelanggan" description="Pengajuan kredit untuk pelanggan." />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Pelanggan</th>
-                            <th className="py-2">Nominal</th>
-                            <th className="py-2">Saldo</th>
-                            <th className="py-2">Catatan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {credits.map((credit) => (
-                            <tr key={credit.id} className="border-b">
-                                <td className="py-2">{credit.customer?.name ?? '-'}</td>
-                                <td className="py-2">{rupiah(credit.amount)}</td>
-                                <td className="py-2">{rupiah(credit.balance)}</td>
-                                <td className="py-2">{credit.notes ?? '-'}</td>
-                            </tr>
-                        ))}
-                        {credits.length === 0 && (
-                            <tr>
-                                <td colSpan={4} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                                    Belum ada kredit.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+            <div className="mt-6">
+                <Table.Card icon={<IconCreditCard size={18} />} title="Kredit pelanggan" description={`${credits.length} kredit`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Pelanggan</Table.Th>
+                                <Table.Th align="right">Nominal</Table.Th>
+                                <Table.Th align="right">Saldo</Table.Th>
+                                <Table.Th>Catatan</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {credits.length === 0 ? (
+                                <Table.Empty colSpan={4} message="Belum ada kredit." />
+                            ) : (
+                                credits.map((credit) => (
+                                    <Table.Tr key={credit.id}>
+                                        <Table.Td>{credit.customer?.name ?? '-'}</Table.Td>
+                                        <Table.Td align="right">{rupiah(credit.amount)}</Table.Td>
+                                        <Table.Td align="right">{rupiah(credit.balance)}</Table.Td>
+                                        <Table.Td>{credit.notes ?? '-'}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

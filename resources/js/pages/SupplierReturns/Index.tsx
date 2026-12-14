@@ -1,4 +1,9 @@
 import { Head } from '@inertiajs/react';
+import { IconArrowBadgeLeft } from '@tabler/icons-react';
+import Badge from '@/components/ui/Badge';
+import type { BadgeTone } from '@/components/ui/Badge';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Doc {
     id: number;
@@ -12,40 +17,53 @@ interface Props {
     returns: Doc[];
 }
 
+const statusTone = (status: string): BadgeTone =>
+    status === 'received' || status === 'completed' ? 'success' : status === 'cancelled' ? 'danger' : status === 'pending' ? 'warning' : 'slate';
+
+const statusLabel = (status: string) =>
+    ({
+        draft: 'Draft',
+        pending: 'Menunggu',
+        received: 'Diterima',
+        completed: 'Selesai',
+        cancelled: 'Dibatalkan',
+    } as Record<string, string>)[status] ?? status;
+
 export default function Index({ returns }: Props) {
     return (
         <>
             <Head title="Retur Supplier" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Retur Supplier</h1>
+            <PageHeader title="Retur Supplier" description="Dokumen retur barang ke supplier." />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Dokumen</th>
-                            <th className="py-2">Supplier</th>
-                            <th className="py-2">Status</th>
-                            <th className="py-2">Dikembalikan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {returns.map((doc) => (
-                            <tr key={doc.id} className="border-b">
-                                <td className="py-2">{doc.document_number}</td>
-                                <td className="py-2">{doc.supplier_id ?? '-'}</td>
-                                <td className="py-2">{doc.status}</td>
-                                <td className="py-2">{doc.returned_at ?? '-'}</td>
-                            </tr>
-                        ))}
-                        {returns.length === 0 && (
-                            <tr>
-                                <td colSpan={4} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                                    Belum ada retur.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+            <div className="mt-6">
+                <Table.Card icon={<IconArrowBadgeLeft size={18} />} title="Retur supplier" description={`${returns.length} dokumen`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Dokumen</Table.Th>
+                                <Table.Th>Supplier</Table.Th>
+                                <Table.Th>Status</Table.Th>
+                                <Table.Th>Dikembalikan</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {returns.length === 0 ? (
+                                <Table.Empty colSpan={4} message="Belum ada retur." />
+                            ) : (
+                                returns.map((doc) => (
+                                    <Table.Tr key={doc.id}>
+                                        <Table.Td>{doc.document_number}</Table.Td>
+                                        <Table.Td>{doc.supplier_id ?? '-'}</Table.Td>
+                                        <Table.Td>
+                                            <Badge tone={statusTone(doc.status)}>{statusLabel(doc.status)}</Badge>
+                                        </Table.Td>
+                                        <Table.Td>{doc.returned_at ?? '-'}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

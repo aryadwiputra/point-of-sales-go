@@ -1,4 +1,9 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
+import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Transfer {
     id: number;
@@ -19,6 +24,13 @@ interface Props {
     items: Item[];
 }
 
+const tone: Record<string, BadgeTone> = {
+    draft: 'warning',
+    in_transit: 'primary',
+    completed: 'success',
+    cancelled: 'danger',
+};
+
 export default function Show({ transfer, items }: Props) {
     const act = (path: string) =>
         useForm({}).post(path, { preserveScroll: true });
@@ -26,59 +38,62 @@ export default function Show({ transfer, items }: Props) {
     return (
         <>
             <Head title={transfer.document_number} />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">
-                    {transfer.document_number}{' '}
-                    <span className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({transfer.status})</span>
-                </h1>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                    Gudang {transfer.source_warehouse_id} → {transfer.destination_warehouse_id}
-                </p>
+            <PageHeader
+                title={
+                    <span className="flex items-center gap-3">
+                        {transfer.document_number}
+                        <Badge tone={tone[transfer.status] ?? 'slate'}>{transfer.status}</Badge>
+                    </span>
+                }
+                description={`Gudang ${transfer.source_warehouse_id} → ${transfer.destination_warehouse_id}`}
+            />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Produk</th>
-                            <th className="py-2 text-right">Qty</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {items.map((item) => (
-                            <tr key={item.id} className="border-b">
-                                <td className="py-2">#{item.product_id}</td>
-                                <td className="py-2 text-right">{item.qty}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="mt-6 space-y-6">
+                <Table.Card title="Item" description={`${items.length} item`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Produk</Table.Th>
+                                <Table.Th align="right">Qty</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {items.length === 0 ? (
+                                <Table.Empty colSpan={2} message="Belum ada item." />
+                            ) : (
+                                items.map((item) => (
+                                    <Table.Tr key={item.id}>
+                                        <Table.Td>#{item.product_id}</Table.Td>
+                                        <Table.Td align="right">{item.qty}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
 
-                <div className="mt-4 flex gap-2">
+                <div className="flex gap-2">
                     {transfer.status === 'draft' && (
-                        <button
-                            type="button"
-                            className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white"
+                        <Button
                             onClick={() => act(`/stock-transfers/${transfer.id}/send`)}
                         >
                             Kirim
-                        </button>
+                        </Button>
                     )}
                     {transfer.status === 'in_transit' && (
-                        <button
-                            type="button"
-                            className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white"
+                        <Button
                             onClick={() => act(`/stock-transfers/${transfer.id}/receive`)}
                         >
                             Terima
-                        </button>
+                        </Button>
                     )}
                     {(transfer.status === 'draft' || transfer.status === 'in_transit') && (
-                        <button
-                            type="button"
-                            className="rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
+                        <Button
+                            variant="secondary"
                             onClick={() => act(`/stock-transfers/${transfer.id}/cancel`)}
                         >
                             Batalkan
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>

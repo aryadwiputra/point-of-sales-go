@@ -1,5 +1,10 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import Badge, { type BadgeTone } from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import { buttonStyles } from '@/components/ui/Button';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 function xsrfToken(): string | null {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
@@ -41,6 +46,13 @@ interface Props {
     items: Item[];
 }
 
+const tone: Record<string, BadgeTone> = {
+    submitted: 'warning',
+    accepted: 'primary',
+    rejected: 'danger',
+    settled: 'success',
+};
+
 const rupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 
@@ -58,65 +70,71 @@ export default function Show({ order, items }: Props) {
     return (
         <>
             <Head title={`Meja ${order.dine_table_id}`} />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">
-                    Meja {order.dine_table_id}{' '}
-                    <span className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({order.status})</span>
-                </h1>
+            <PageHeader
+                title={
+                    <span className="flex items-center gap-3">
+                        Meja {order.dine_table_id}
+                        <Badge tone={tone[order.status] ?? 'slate'}>{order.status}</Badge>
+                    </span>
+                }
+                description="Pesanan makan di tempat."
+            />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Produk</th>
-                            <th className="py-2 text-right">Qty</th>
-                            <th className="py-2 text-right">Harga</th>
-                            <th className="py-2">Catatan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {items.map((item) => (
-                            <tr key={item.id} className="border-b">
-                                <td className="py-2">#{item.product_id}</td>
-                                <td className="py-2 text-right">{item.qty}</td>
-                                <td className="py-2 text-right">{rupiah(item.price)}</td>
-                                <td className="py-2">{item.note ?? '-'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="mt-6 space-y-6">
+                <Table.Card title="Item" description={`${items.length} item`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Produk</Table.Th>
+                                <Table.Th align="right">Qty</Table.Th>
+                                <Table.Th align="right">Harga</Table.Th>
+                                <Table.Th>Catatan</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {items.length === 0 ? (
+                                <Table.Empty colSpan={4} message="Belum ada item." />
+                            ) : (
+                                items.map((item) => (
+                                    <Table.Tr key={item.id}>
+                                        <Table.Td>#{item.product_id}</Table.Td>
+                                        <Table.Td align="right">{item.qty}</Table.Td>
+                                        <Table.Td align="right">{rupiah(item.price)}</Table.Td>
+                                        <Table.Td>{item.note ?? '-'}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
 
-                <div className="mt-4 flex justify-between text-sm font-medium">
+                <div className="flex items-center justify-between text-sm font-medium">
                     <span>Subtotal</span>
                     <span>{rupiah(order.subtotal)}</span>
                 </div>
 
                 {order.status === 'submitted' && (
-                    <div className="mt-4 flex gap-2">
-                        <button
-                            type="button"
+                    <div className="flex gap-2">
+                        <Button
                             disabled={busy}
-                            className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
                             onClick={() => send(`/dine/${order.id}/accept`, {})}
                         >
                             Terima
-                        </button>
-                        <button
-                            type="button"
+                        </Button>
+                        <Button
+                            variant="secondary"
                             disabled={busy}
-                            className="rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm disabled:opacity-50"
                             onClick={() => send(`/dine/${order.id}/reject`, {})}
                         >
                             Tolak
-                        </button>
+                        </Button>
                     </div>
                 )}
 
                 {order.status === 'accepted' && (
-                    <div className="mt-4">
-                        <button
-                            type="button"
+                    <div>
+                        <Button
                             disabled={busy}
-                            className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
                             onClick={() =>
                                 send(`/dine/${order.id}/settle`, {
                                     payment_method: 'cash',
@@ -125,14 +143,14 @@ export default function Show({ order, items }: Props) {
                             }
                         >
                             Bayar di meja (tunai)
-                        </button>
+                        </Button>
                     </div>
                 )}
 
                 {order.status === 'settled' && order.transaction_id && (
                     <a
                         href={`/transactions/${order.transaction_id}`}
-                        className="mt-4 inline-block rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
+                        className={buttonStyles({ variant: 'secondary' })}
                     >
                         Lihat struk →
                     </a>

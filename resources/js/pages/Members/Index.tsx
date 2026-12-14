@@ -1,4 +1,7 @@
 import { Head } from '@inertiajs/react';
+import { IconUsers } from '@tabler/icons-react';
+import PageHeader from '@/components/ui/PageHeader';
+import Table from '@/components/ui/Table';
 
 interface Member {
     id: number;
@@ -20,31 +23,37 @@ export default function Index({ members }: Props) {
     return (
         <>
             <Head title="Member" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Member Loyalty</h1>
+            <PageHeader title="Member Loyalty" description="Daftar member dan akumulasi poin loyalty." />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Nama</th>
-                            <th className="py-2">Kode</th>
-                            <th className="py-2">Tier</th>
-                            <th className="py-2 text-right">Poin</th>
-                            <th className="py-2 text-right">Total belanja</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {members.map((member) => (
-                            <tr key={member.id} className="border-b">
-                                <td className="py-2">{member.name}</td>
-                                <td className="py-2">{member.member_code ?? '-'}</td>
-                                <td className="py-2">{member.loyalty_tier ?? '-'}</td>
-                                <td className="py-2 text-right">{member.loyalty_points}</td>
-                                <td className="py-2 text-right">{rupiah(member.loyalty_total_spent)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="mt-6">
+                <Table.Card icon={<IconUsers size={18} />} title="Member" description={`${members.length} member`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Nama</Table.Th>
+                                <Table.Th>Kode</Table.Th>
+                                <Table.Th>Tier</Table.Th>
+                                <Table.Th align="right">Poin</Table.Th>
+                                <Table.Th align="right">Total belanja</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {members.length === 0 ? (
+                                <Table.Empty colSpan={5} message="Belum ada member." />
+                            ) : (
+                                members.map((member) => (
+                                    <Table.Tr key={member.id}>
+                                        <Table.Td>{member.name}</Table.Td>
+                                        <Table.Td>{member.member_code ?? '-'}</Table.Td>
+                                        <Table.Td>{member.loyalty_tier ?? '-'}</Table.Td>
+                                        <Table.Td align="right">{member.loyalty_points}</Table.Td>
+                                        <Table.Td align="right">{rupiah(member.loyalty_total_spent)}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

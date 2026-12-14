@@ -1,4 +1,6 @@
 import { Head } from '@inertiajs/react';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Item {
     id: number;
@@ -24,30 +26,36 @@ export default function Show({ receiving, items }: Props) {
     return (
         <>
             <Head title={receiving.document_number} />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">{receiving.document_number}</h1>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                    PO {receiving.purchase_order_id} · diterima {receiving.received_at ?? '-'}
-                </p>
+            <PageHeader
+                title={receiving.document_number}
+                description={`PO ${receiving.purchase_order_id} · diterima ${receiving.received_at ?? '-'}`}
+            />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Produk</th>
-                            <th className="py-2 text-right">Qty diterima</th>
-                            <th className="py-2">Catatan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {items.map((item) => (
-                            <tr key={item.id} className="border-b">
-                                <td className="py-2">#{item.product_id}</td>
-                                <td className="py-2 text-right">{item.qty_received}</td>
-                                <td className="py-2">{item.notes ?? '-'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="mt-6">
+                <Table.Card title="Item diterima" description={`${items.length} item`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Produk</Table.Th>
+                                <Table.Th align="right">Qty diterima</Table.Th>
+                                <Table.Th>Catatan</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {items.length === 0 ? (
+                                <Table.Empty colSpan={3} message="Belum ada item." />
+                            ) : (
+                                items.map((item) => (
+                                    <Table.Tr key={item.id}>
+                                        <Table.Td>#{item.product_id}</Table.Td>
+                                        <Table.Td align="right">{item.qty_received}</Table.Td>
+                                        <Table.Td>{item.notes ?? '-'}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

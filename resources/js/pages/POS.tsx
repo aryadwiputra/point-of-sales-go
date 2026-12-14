@@ -1,6 +1,13 @@
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Checkbox from '@/components/ui/Checkbox';
+import Input from '@/components/ui/Input';
+import Modal from '@/components/ui/Modal';
+import Select from '@/components/ui/Select';
 import { enqueue, flushQueue, isOnline, newClientUUID, readQueue } from '../offline';
 
 interface ModifierOption {
@@ -166,39 +173,36 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
     return (
         <>
             <Head title={t('pos.title')} />
-            <div className="grid min-h-screen grid-cols-3 gap-4 p-6">
+            <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2">
-                    <h1 className="text-xl font-medium">{t('pos.title')}</h1>
-                    {!shift && <p className="mt-2 text-sm text-red-500">{t('pos.shift_not_open')}</p>}
+                    {!shift && <p className="mb-2 text-sm text-danger-600 dark:text-danger-400">{t('pos.shift_not_open')}</p>}
                     <div className="mt-4 grid grid-cols-3 gap-3">
                         {products.map((product) => {
                             const hasGroups = groupsFor(productGroups, product.id, modifierGroups).length > 0;
 
                             return (
-                                <button
+                                <Button
                                     key={product.id}
-                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    fullWidth
+                                    className="h-auto flex-col items-start gap-0.5 py-2.5"
                                     disabled={!shift}
-                                    className="rounded-lg border dark:border-zinc-700 p-3 text-left disabled:opacity-50"
                                     onClick={() => openPicker(product)}
                                 >
-                                    <div className="text-sm font-medium">{product.name}</div>
-                                    <div className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{rupiah(product.price)}</div>
-                                    {hasGroups && <div className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">{t('pos.options_available')}</div>}
-                                </button>
+                                    <span className="text-sm font-medium">{product.name}</span>
+                                    <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{rupiah(product.price)}</span>
+                                    {hasGroups && <span className="text-xs font-normal text-slate-400 dark:text-slate-500">{t('pos.options_available')}</span>}
+                                </Button>
                             );
                         })}
                     </div>
                 </div>
 
-                <div className="rounded-lg border dark:border-zinc-700 p-4">
+                <Card title={t('pos.cart')} bodyClassName="p-4">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-medium">{t('pos.cart')}</h2>
-                        {pendingCount > 0 && (
-                            <span className="rounded-full bg-amber-100 dark:bg-amber-900 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-200">
-                                {t('pos.pending_sync', { count: pendingCount })}
-                            </span>
-                        )}
+                        <span className="sr-only">{t('pos.cart')}</span>
+                        {pendingCount > 0 && <Badge tone="warning">{t('pos.pending_sync', { count: pendingCount })}</Badge>}
                     </div>
                     <ul className="mt-3 space-y-2">
                         {carts.map((line) => (
@@ -206,14 +210,14 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 <span className="flex-1">
                                     #{line.product_id} × {line.qty}
                                     {line.modifiers?.length > 0 && (
-                                        <span className="ml-1 text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
+                                        <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
                                             ({line.modifiers.map((modifier) => modifier.name).join(', ')})
                                         </span>
                                     )}
                                 </span>
-                                <input
+                                <Input
                                     type="number"
-                                    className="w-16 rounded border dark:border-zinc-700 px-1 text-right"
+                                    className="w-16 px-1 text-right"
                                     defaultValue={line.qty}
                                     onBlur={(event) => {
                                         const qty = Number(event.target.value);
@@ -227,19 +231,20 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 <span className="w-24 text-right">{rupiah(line.qty * line.price)}</span>
                             </li>
                         ))}
-                        {carts.length === 0 && <li className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.empty_cart')}</li>}
+                        {carts.length === 0 && <li className="text-sm text-slate-500 dark:text-slate-400">{t('pos.empty_cart')}</li>}
                     </ul>
 
-                    <div className="mt-4 space-y-2 border-t pt-3 text-sm">
+                    <div className="mt-4 space-y-3 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
                         <div className="flex justify-between font-medium">
                             <span>{t('pos.total')}</span>
                             <span>{rupiah(total)}</span>
                         </div>
 
                         <label className="block">
-                            <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.payment_method')}</span>
-                            <select
-                                className="mt-1 w-full rounded border dark:border-zinc-700 p-2"
+                            <span className="text-xs text-slate-500 dark:text-slate-400">{t('pos.payment_method')}</span>
+                            <Select
+                                className="mt-1"
+                                fullWidth
                                 value={checkout.data.payment_method}
                                 onChange={(event) => checkout.setData('payment_method', event.target.value)}
                             >
@@ -248,15 +253,15 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 {gatewayReady && <option value="qris">{t('pos.qris')}</option>}
                                 {gatewayReady && <option value="midtrans">{t('pos.midtrans')}</option>}
                                 {gatewayReady && <option value="xendit">{t('pos.xendit')}</option>}
-                            </select>
+                            </Select>
                         </label>
 
                         {checkout.data.payment_method === 'cash' && (
                             <label className="block">
-                                <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.cash_received')}</span>
-                                <input
+                                <span className="text-xs text-slate-500 dark:text-slate-400">{t('pos.cash_received')}</span>
+                                <Input
                                     type="number"
-                                    className="mt-1 w-full rounded border dark:border-zinc-700 p-2"
+                                    className="mt-1"
                                     value={checkout.data.tendered}
                                     onChange={(event) => checkout.setData('tendered', Number(event.target.value))}
                                 />
@@ -265,9 +270,10 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
                         {customers.length > 0 && (
                             <label className="block">
-                                <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.customer_optional')}</span>
-                                <select
-                                    className="mt-1 w-full rounded border dark:border-zinc-700 p-2"
+                                <span className="text-xs text-slate-500 dark:text-slate-400">{t('pos.customer_optional')}</span>
+                                <Select
+                                    className="mt-1"
+                                    fullWidth
                                     value={checkout.data.customer_id ?? ''}
                                     onChange={(event) =>
                                         checkout.setData('customer_id', event.target.value ? Number(event.target.value) : null)
@@ -285,14 +291,13 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                             </option>
                                         );
                                     })}
-                                </select>
+                                </Select>
                             </label>
                         )}
 
                         {checkout.data.customer_id !== null && (creditByCustomer[String(checkout.data.customer_id)] ?? 0) > 0 && (
                             <label className="flex items-center gap-2 text-xs">
-                                <input
-                                    type="checkbox"
+                                <Checkbox
                                     checked={checkout.data.use_credit}
                                     onChange={(event) => checkout.setData('use_credit', event.target.checked)}
                                 />
@@ -300,77 +305,68 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                             </label>
                         )}
 
-                        <button
-                            type="button"
+                        <Button
+                            fullWidth
+                            loading={checkout.processing}
                             disabled={!shift || carts.length === 0}
-                            className="w-full rounded-lg bg-zinc-900 px-3 py-2 text-white disabled:opacity-50"
                             onClick={() => {
                                 checkout.setData('client_uuid', newClientUUID());
                                 checkout.post('/pos/checkout');
                             }}
                         >
                             {t('pos.checkout')}
-                        </button>
+                        </Button>
                     </div>
-                </div>
+                </Card>
             </div>
 
             {pickerProduct !== null && (
-                <div className="fixed inset-0 flex items-center justify-center bg-black/30 p-4">
-                    <div className="w-full max-w-md rounded-lg border dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-medium">
-                                {pickerProductData?.name}
-                                <span className="ml-1 text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{rupiah(pickerProductData?.price ?? 0)}</span>
-                            </h3>
-                            <button type="button" className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500" onClick={() => setPickerProduct(null)}>
-                                {t('pos.close')}
-                            </button>
-                        </div>
-
-                        {pickerGroups.map((group) => (
-                            <div key={group.id} className="mt-3">
-                                <div className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                                    {group.name}
-                                    {group.max_select > 1 ? t('pos.choose_max', { max: group.max_select }) : ''}
-                                </div>
-                                <div className="mt-1 flex flex-wrap gap-1">
-                                    {group.modifiers
-                                        .filter((option) => option.is_active)
-                                        .map((option) => {
-                                            const active = picked.some((item) => item.modifier_id === option.id);
-
-                                            return (
-                                                <button
-                                                    key={option.id}
-                                                    type="button"
-                                                    className={`rounded border dark:border-zinc-700 px-2 py-1 text-xs ${active ? 'border-zinc-900 bg-zinc-900 text-white' : ''}`}
-                                                    onClick={() => toggleOption(group, option)}
-                                                >
-                                                    {option.name}
-                                                    {option.price_delta !== 0 ? ` (${t('pos.modifier_suffix', { amount: rupiah(option.price_delta) })})` : ''}
-                                                </button>
-                                            );
-                                        })}
-                                </div>
+                <Modal
+                    open={pickerProduct !== null}
+                    onClose={() => setPickerProduct(null)}
+                    size="lg"
+                    title={pickerProductData?.name}
+                    description={rupiah(pickerProductData?.price ?? 0)}
+                >
+                    {pickerGroups.map((group) => (
+                        <div key={group.id} className="mt-3">
+                            <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                                {group.name}
+                                {group.max_select > 1 ? t('pos.choose_max', { max: group.max_select }) : ''}
                             </div>
-                        ))}
+                            <div className="mt-1 flex flex-wrap gap-1">
+                                {group.modifiers
+                                    .filter((option) => option.is_active)
+                                    .map((option) => {
+                                        const active = picked.some((item) => item.modifier_id === option.id);
 
-                        <div className="mt-4 flex items-center justify-between border-t pt-3">
-                            <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                                {picked.length > 0 ? t('pos.selected', { count: picked.length }) : t('pos.no_options')}
-                                {pickerDelta !== 0 && ` (+${rupiah(pickerDelta)})`}
-                            </span>
-                            <button
-                                type="button"
-                                className="rounded-lg bg-zinc-900 px-3 py-1.5 text-sm text-white"
-                                onClick={confirmPicker}
-                            >
-                                {t('pos.add')}
-                            </button>
+                                        return (
+                                            <Button
+                                                key={option.id}
+                                                variant={active ? 'primary' : 'secondary'}
+                                                size="sm"
+                                                className="text-xs"
+                                                onClick={() => toggleOption(group, option)}
+                                            >
+                                                {option.name}
+                                                {option.price_delta !== 0 ? ` (${t('pos.modifier_suffix', { amount: rupiah(option.price_delta) })})` : ''}
+                                            </Button>
+                                        );
+                                    })}
+                            </div>
                         </div>
+                    ))}
+
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {picked.length > 0 ? t('pos.selected', { count: picked.length }) : t('pos.no_options')}
+                            {pickerDelta !== 0 && ` (+${rupiah(pickerDelta)})`}
+                        </span>
+                        <Button size="sm" onClick={confirmPicker}>
+                            {t('pos.add')}
+                        </Button>
                     </div>
-                </div>
+                </Modal>
             )}
         </>
     );

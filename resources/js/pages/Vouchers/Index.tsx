@@ -1,4 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
+import { IconTicket } from '@tabler/icons-react';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
+import PageHeader from '@/components/ui/PageHeader';
+import Select from '@/components/ui/Select';
+import Table from '@/components/ui/Table';
 
 interface Voucher {
     id: number;
@@ -27,77 +36,85 @@ export default function Index({ vouchers }: Props) {
     return (
         <>
             <Head title="Voucher" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Voucher</h1>
+            <PageHeader title="Voucher" description="Terbitkan dan pantau voucher diskon pelanggan." />
 
-                <form
-                    className="mt-4 flex flex-wrap gap-2"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        form.post('/vouchers', { preserveScroll: true, onSuccess: () => form.reset() });
-                    }}
-                >
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Customer ID"
-                        value={form.data.customer_id}
-                        onChange={(e) => form.setData('customer_id', Number(e.target.value))}
-                    />
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Kode"
-                        value={form.data.code}
-                        onChange={(e) => form.setData('code', e.target.value)}
-                    />
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Nama"
-                        value={form.data.name}
-                        onChange={(e) => form.setData('name', e.target.value)}
-                    />
-                    <select
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        value={form.data.discount_type}
-                        onChange={(e) => form.setData('discount_type', e.target.value)}
+            <div className="mt-6 space-y-6">
+                <Card title="Terbitkan voucher">
+                    <form
+                        className="flex flex-wrap items-end gap-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.post('/vouchers', { preserveScroll: true, onSuccess: () => form.reset() });
+                        }}
                     >
-                        <option value="fixed">Nominal</option>
-                        <option value="percent">Persen</option>
-                    </select>
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Nilai"
-                        value={form.data.discount_value}
-                        onChange={(e) => form.setData('discount_value', Number(e.target.value))}
-                    />
-                    <button type="submit" className="rounded-lg bg-zinc-900 px-3 py-1 text-sm text-white">
-                        Terbitkan
-                    </button>
-                </form>
+                        <Field label="Customer ID">
+                            <Input
+                                value={form.data.customer_id}
+                                onChange={(e) => form.setData('customer_id', Number(e.target.value))}
+                                placeholder="Customer ID"
+                                className="w-32"
+                            />
+                        </Field>
+                        <Field label="Kode">
+                            <Input value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} placeholder="Kode" />
+                        </Field>
+                        <Field label="Nama">
+                            <Input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} placeholder="Nama" />
+                        </Field>
+                        <Field label="Tipe diskon">
+                            <Select value={form.data.discount_type} onChange={(e) => form.setData('discount_type', e.target.value)} className="w-36">
+                                <option value="fixed">Nominal</option>
+                                <option value="percent">Persen</option>
+                            </Select>
+                        </Field>
+                        <Field label="Nilai">
+                            <Input
+                                value={form.data.discount_value}
+                                onChange={(e) => form.setData('discount_value', Number(e.target.value))}
+                                placeholder="Nilai"
+                                className="w-28"
+                            />
+                        </Field>
+                        <Button type="submit" loading={form.processing}>
+                            Terbitkan
+                        </Button>
+                    </form>
+                </Card>
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Kode</th>
-                            <th className="py-2">Nama</th>
-                            <th className="py-2">Diskon</th>
-                            <th className="py-2">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {vouchers.map((voucher) => (
-                            <tr key={voucher.id} className="border-b">
-                                <td className="py-2">{voucher.code}</td>
-                                <td className="py-2">{voucher.name}</td>
-                                <td className="py-2">
-                                    {voucher.discount_type === 'percent'
-                                        ? `${voucher.discount_value}%`
-                                        : voucher.discount_value}
-                                </td>
-                                <td className="py-2">{voucher.is_used ? 'Terpakai' : 'Aktif'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <Table.Card icon={<IconTicket size={18} />} title="Daftar voucher" description={`${vouchers.length} voucher`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Kode</Table.Th>
+                                <Table.Th>Nama</Table.Th>
+                                <Table.Th align="right">Diskon</Table.Th>
+                                <Table.Th>Status</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {vouchers.length === 0 ? (
+                                <Table.Empty colSpan={4} message="Belum ada voucher." />
+                            ) : (
+                                vouchers.map((voucher) => (
+                                    <Table.Tr key={voucher.id}>
+                                        <Table.Td>{voucher.code}</Table.Td>
+                                        <Table.Td>{voucher.name}</Table.Td>
+                                        <Table.Td align="right">
+                                            {voucher.discount_type === 'percent'
+                                                ? `${voucher.discount_value}%`
+                                                : voucher.discount_value}
+                                        </Table.Td>
+                                        <Table.Td>
+                                            <Badge tone={voucher.is_used ? 'slate' : 'success'}>
+                                                {voucher.is_used ? 'Terpakai' : 'Aktif'}
+                                            </Badge>
+                                        </Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

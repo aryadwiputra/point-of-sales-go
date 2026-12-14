@@ -1,4 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Checkbox from '@/components/ui/Checkbox';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Settings {
     service_url: string;
@@ -24,109 +31,101 @@ export default function SettingsPage({ settings, status }: Props) {
     return (
         <>
             <Head title="Pengaturan WhatsApp" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Pengaturan WhatsApp</h1>
+            <PageHeader title="Pengaturan WhatsApp" />
 
-                <form
-                    className="mt-4 max-w-md space-y-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.post('/settings/whatsapp', { preserveScroll: true });
-                    }}
-                >
-                    <label className="block text-xs">
-                        URL service
-                        <input
-                            type="text"
-                            className="mt-1 w-full rounded border p-2 text-sm"
-                            value={form.data.service_url}
-                            onChange={(event) => form.setData('service_url', event.target.value)}
-                        />
-                    </label>
+            <div className="mt-6 max-w-md space-y-6">
+                <Card title="Gateway">
+                    <form
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            form.post('/settings/whatsapp', { preserveScroll: true });
+                        }}
+                    >
+                        <Field label="URL service">
+                            <Input
+                                value={form.data.service_url}
+                                onChange={(event) => form.setData('service_url', event.target.value)}
+                            />
+                        </Field>
 
-                    <label className="flex items-center gap-2 text-xs">
-                        <input
-                            type="checkbox"
-                            checked={form.data.enabled}
-                            onChange={(event) => form.setData('enabled', event.target.checked)}
-                        />
-                        Aktifkan gateway
-                    </label>
+                        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                            <Checkbox
+                                checked={form.data.enabled}
+                                onChange={(event) => form.setData('enabled', event.target.checked)}
+                            />
+                            Aktifkan gateway
+                        </label>
 
-                    <div className="flex gap-2">
-                        <button
-                            type="submit"
-                            disabled={form.processing}
-                            className="rounded border px-3 py-1.5 text-sm disabled:opacity-50"
-                        >
+                        <Button type="submit" loading={form.processing}>
                             Simpan
-                        </button>
-                    </div>
-                </form>
+                        </Button>
+                    </form>
+                </Card>
 
-                <div className="mt-6 max-w-md rounded-lg border p-4 text-sm">
-                    <div className="font-medium">Status koneksi</div>
+                <Card title="Status koneksi">
                     {status.connected ? (
-                        <p className="mt-1 text-green-700">
+                        <Badge tone="success">
                             Terhubung {status.phoneNumber ? `· ${status.phoneNumber}` : ''}
-                        </p>
+                        </Badge>
                     ) : (
-                        <p className="mt-1 text-red-600">
+                        <p className="text-sm text-danger-600 dark:text-danger-400">
                             {status.error ?? 'Belum terhubung.'}
                         </p>
                     )}
 
                     {status.qr && (
-                        <img src={status.qr} alt="QR WhatsApp" className="mt-2 w-40 rounded" />
+                        <img
+                            src={status.qr}
+                            alt="QR WhatsApp"
+                            className="mt-3 w-40 rounded-lg border border-slate-200 dark:border-slate-700"
+                        />
                     )}
 
-                    <div className="mt-3 flex gap-2">
-                        <button
-                            type="button"
-                            className="rounded border px-3 py-1.5 text-sm"
+                    <div className="mt-4 flex gap-2">
+                        <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => form.post('/settings/whatsapp/connect')}
                         >
                             Hubungkan
-                        </button>
-                        <button
-                            type="button"
-                            className="rounded border px-3 py-1.5 text-sm"
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => form.post('/settings/whatsapp/disconnect')}
                         >
                             Putuskan
-                        </button>
+                        </Button>
                     </div>
-                </div>
+                </Card>
 
-                <form
-                    className="mt-6 max-w-md space-y-3 rounded-lg border p-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        send.post('/settings/whatsapp/send', { preserveScroll: true });
-                    }}
-                >
-                    <div className="font-medium text-sm">Tes kirim</div>
-                    <input
-                        type="text"
-                        placeholder="nomor (628...)"
-                        className="w-full rounded border p-2 text-sm"
-                        value={send.data.target}
-                        onChange={(event) => send.setData('target', event.target.value)}
-                    />
-                    <input
-                        type="text"
-                        className="w-full rounded border p-2 text-sm"
-                        value={send.data.message}
-                        onChange={(event) => send.setData('message', event.target.value)}
-                    />
-                    <button
-                        type="submit"
-                        disabled={send.processing || !send.data.target}
-                        className="rounded border px-3 py-1.5 text-sm disabled:opacity-50"
+                <Card title="Tes kirim">
+                    <form
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            send.post('/settings/whatsapp/send', { preserveScroll: true });
+                        }}
                     >
-                        Kirim
-                    </button>
-                </form>
+                        <Field label="Nomor">
+                            <Input
+                                placeholder="nomor (628...)"
+                                value={send.data.target}
+                                onChange={(event) => send.setData('target', event.target.value)}
+                            />
+                        </Field>
+                        <Field label="Pesan">
+                            <Input
+                                value={send.data.message}
+                                onChange={(event) => send.setData('message', event.target.value)}
+                            />
+                        </Field>
+                        <Button type="submit" disabled={!send.data.target} loading={send.processing}>
+                            Kirim
+                        </Button>
+                    </form>
+                </Card>
             </div>
         </>
     );

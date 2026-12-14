@@ -1,4 +1,10 @@
 import { Head } from '@inertiajs/react';
+import Badge from '@/components/ui/Badge';
+import type { BadgeTone } from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Item {
     id: number;
@@ -21,53 +27,73 @@ interface Props {
     items: Item[];
 }
 
+const statusTone = (status: string): BadgeTone =>
+    status === 'completed' ? 'success' : status === 'cancelled' ? 'danger' : status === 'partial_received' ? 'warning' : status === 'ordered' ? 'primary' : 'slate';
+
+const statusLabel = (status: string) =>
+    ({
+        draft: 'Draft',
+        ordered: 'Dipesan',
+        partial_received: 'Sebagian diterima',
+        completed: 'Selesai',
+        cancelled: 'Dibatalkan',
+    } as Record<string, string>)[status] ?? status;
+
 export default function Show({ order, items }: Props) {
     return (
         <>
             <Head title={order.document_number} />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">
-                    {order.document_number}{' '}
-                    <span className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({order.status})</span>
-                </h1>
+            <PageHeader
+                title={order.document_number}
+                actions={<Badge tone={statusTone(order.status)}>{statusLabel(order.status)}</Badge>}
+            />
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Produk</th>
-                            <th className="py-2 text-right">Dipesan</th>
-                            <th className="py-2 text-right">Diterima</th>
-                            <th className="py-2 text-right">Harga</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {items.map((item) => (
-                            <tr key={item.id} className="border-b">
-                                <td className="py-2">#{item.product_id}</td>
-                                <td className="py-2 text-right">{item.qty_ordered}</td>
-                                <td className="py-2 text-right">{item.qty_received}</td>
-                                <td className="py-2 text-right">{item.unit_price}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="mt-6 space-y-6">
+                <Table.Card title="Item pesanan" description={`${items.length} item`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Produk</Table.Th>
+                                <Table.Th align="right">Dipesan</Table.Th>
+                                <Table.Th align="right">Diterima</Table.Th>
+                                <Table.Th align="right">Harga</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {items.length === 0 ? (
+                                <Table.Empty colSpan={4} message="Belum ada item." />
+                            ) : (
+                                items.map((item) => (
+                                    <Table.Tr key={item.id}>
+                                        <Table.Td>#{item.product_id}</Table.Td>
+                                        <Table.Td align="right">{item.qty_ordered}</Table.Td>
+                                        <Table.Td align="right">{item.qty_received}</Table.Td>
+                                        <Table.Td align="right">{item.unit_price}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
 
-                <div className="mt-4 flex gap-2">
-                    {order.status === 'draft' && (
-                        <form method="post" action={`/purchase-orders/${order.id}/place`}>
-                            <button type="submit" className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white">
-                                Pesan ke supplier
-                            </button>
-                        </form>
-                    )}
-                    {(order.status === 'draft' || order.status === 'ordered') && (
-                        <form method="post" action={`/purchase-orders/${order.id}/cancel`}>
-                            <button type="submit" className="rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm">
-                                Batalkan
-                            </button>
-                        </form>
-                    )}
-                </div>
+                {(order.status === 'draft' || order.status === 'ordered') && (
+                    <Card>
+                        <div className="flex flex-wrap gap-2">
+                            {order.status === 'draft' && (
+                                <form method="post" action={`/purchase-orders/${order.id}/place`}>
+                                    <Button type="submit">Pesan ke supplier</Button>
+                                </form>
+                            )}
+                            {(order.status === 'draft' || order.status === 'ordered') && (
+                                <form method="post" action={`/purchase-orders/${order.id}/cancel`}>
+                                    <Button type="submit" variant="secondary">
+                                        Batalkan
+                                    </Button>
+                                </form>
+                            )}
+                        </div>
+                    </Card>
+                )}
             </div>
         </>
     );

@@ -1,4 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
 
 export default function Login() {
     const { data, setData, post, processing, errors } = useForm({
@@ -11,51 +15,35 @@ export default function Login() {
         <>
             <Head title="Log in" />
             <div className="flex min-h-screen items-center justify-center p-6">
-                <form
-                    className="w-full max-w-sm space-y-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        post('/login');
-                    }}
-                >
-                    <h1 className="text-xl font-medium">Log in</h1>
-
-                    <div>
-                        <label className="block text-sm" htmlFor="email">
-                            Email
-                        </label>
-                        <input
-                            id="email"
-                            type="email"
-                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                        />
-                        {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
-                    </div>
-
-                    <div>
-                        <label className="block text-sm" htmlFor="password">
-                            Password
-                        </label>
-                        <input
-                            id="password"
-                            type="password"
-                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                        />
-                        {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password}</p>}
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={processing}
-                        className="w-full rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white"
+                <Card title="Log in" className="w-full max-w-sm">
+                    <form
+                        className="space-y-4"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            post('/login');
+                        }}
                     >
-                        Log in
-                    </button>
-                </form>
+                        <Field label="Email" error={errors.email}>
+                            <Input
+                                type="email"
+                                value={data.email}
+                                onChange={(e) => setData('email', e.target.value)}
+                            />
+                        </Field>
+
+                        <Field label="Password" error={errors.password}>
+                            <Input
+                                type="password"
+                                value={data.password}
+                                onChange={(e) => setData('password', e.target.value)}
+                            />
+                        </Field>
+
+                        <Button type="submit" loading={processing} fullWidth>
+                            Log in
+                        </Button>
+                    </form>
+                </Card>
             </div>
         </>
     );

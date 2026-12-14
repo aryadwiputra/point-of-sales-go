@@ -1,7 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import LocaleSwitcher from '../components/LocaleSwitcher';
-import ThemeSwitcher from '../components/ThemeSwitcher';
+import { IconBuildingStore, IconUsersGroup } from '@tabler/icons-react';
+import Badge from '@/components/ui/Badge';
+import Card from '@/components/ui/Card';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Tenant {
     id: number;
@@ -27,34 +29,32 @@ export default function Dashboard({ tenant, user, memberships }: Props) {
     return (
         <>
             <Head title={t('dashboard.title')} />
-            <div className="p-6">
-                <div className="flex items-center justify-between">
-                    <h1 className="text-xl font-medium">{t('dashboard.title')}</h1>
-                    <div className="flex gap-1">
-                        <ThemeSwitcher />
-                        <LocaleSwitcher />
+            <PageHeader title={t('dashboard.title')} />
+
+            <div className="mt-6 max-w-lg space-y-6">
+                <Card title="Tenant aktif" icon={<IconBuildingStore size={18} />}>
+                    <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                        <Badge tone="primary">{tenant.name}</Badge>
+                        <span className="text-slate-400 dark:text-slate-500">·</span>
+                        <span>{user.name}</span>
                     </div>
-                </div>
-                <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                    {tenant.name} · {user.name}
-                </p>
+                </Card>
 
                 {others.length > 0 && (
-                    <div className="mt-6">
-                        <h2 className="text-sm font-medium">{t('dashboard.switch_tenant')}</h2>
-                        <ul className="mt-2 space-y-1">
+                    <Card title={t('dashboard.switch_tenant')} icon={<IconUsersGroup size={18} />}>
+                        <ul className="space-y-1.5">
                             {others.map((m) => (
                                 <li key={m.tenant_id}>
                                     <Link
                                         href={`/switch-tenant/${m.tenant_id}`}
-                                        className="text-sm text-zinc-700 dark:text-zinc-200 underline hover:text-zinc-900 dark:hover:text-zinc-100 dark:text-zinc-100"
+                                        className="text-sm font-medium text-primary-600 hover:text-primary-700 hover:underline dark:text-primary-400 dark:hover:text-primary-300"
                                     >
                                         {m.tenant!.name}
                                     </Link>
                                 </li>
                             ))}
                         </ul>
-                    </div>
+                    </Card>
                 )}
             </div>
         </>

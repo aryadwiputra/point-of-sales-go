@@ -1,4 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
+import { IconReceipt } from '@tabler/icons-react';
+import Badge from '@/components/ui/Badge';
+import PageHeader from '@/components/ui/PageHeader';
+import Table from '@/components/ui/Table';
 
 interface TransactionRow {
     id: number;
@@ -16,38 +20,56 @@ interface Props {
 const rupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 
+const statusTone = (status: string) =>
+    status === 'paid' || status === 'settled' || status === 'completed'
+        ? 'success'
+        : status === 'failed' || status === 'cancelled'
+          ? 'danger'
+          : 'warning';
+
 export default function Index({ transactions }: Props) {
     return (
         <>
             <Head title="Transaksi" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Transaksi</h1>
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Invoice</th>
-                            <th className="py-2">Metode</th>
-                            <th className="py-2">Status</th>
-                            <th className="py-2 text-right">Total</th>
-                            <th className="py-2 text-right">Waktu</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {transactions.map((transaction) => (
-                            <tr key={transaction.id} className="border-b">
-                                <td className="py-2">
-                                    <Link href={`/transactions/${transaction.id}`} className="underline">
-                                        {transaction.invoice}
-                                    </Link>
-                                </td>
-                                <td className="py-2">{transaction.payment_method}</td>
-                                <td className="py-2">{transaction.payment_status}</td>
-                                <td className="py-2 text-right">{rupiah(transaction.grand_total)}</td>
-                                <td className="py-2 text-right">{transaction.created_at}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <PageHeader title="Transaksi" description="Riwayat transaksi penjualan." />
+
+            <div className="mt-6">
+                <Table.Card icon={<IconReceipt size={18} />} title="Transaksi" description={`${transactions.length} transaksi`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Invoice</Table.Th>
+                                <Table.Th>Metode</Table.Th>
+                                <Table.Th>Status</Table.Th>
+                                <Table.Th align="right">Total</Table.Th>
+                                <Table.Th align="right">Waktu</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {transactions.length === 0 ? (
+                                <Table.Empty colSpan={5} message="Belum ada transaksi." />
+                            ) : (
+                                transactions.map((transaction) => (
+                                    <Table.Tr key={transaction.id}>
+                                        <Table.Td>
+                                            <Link href={`/transactions/${transaction.id}`} className="underline">
+                                                {transaction.invoice}
+                                            </Link>
+                                        </Table.Td>
+                                        <Table.Td>{transaction.payment_method}</Table.Td>
+                                        <Table.Td>
+                                            <Badge tone={statusTone(transaction.payment_status)}>
+                                                {transaction.payment_status}
+                                            </Badge>
+                                        </Table.Td>
+                                        <Table.Td align="right">{rupiah(transaction.grand_total)}</Table.Td>
+                                        <Table.Td align="right">{transaction.created_at}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

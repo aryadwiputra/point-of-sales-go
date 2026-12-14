@@ -1,4 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
+import { IconUsers } from '@tabler/icons-react';
+import Card from '@/components/ui/Card';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
+import Button from '@/components/ui/Button';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Customer {
     id: number;
@@ -16,49 +23,51 @@ export default function Index({ customers }: Props) {
     return (
         <>
             <Head title="Pelanggan" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Pelanggan</h1>
+            <PageHeader title="Pelanggan" description="Daftar pelanggan tenant ini." />
 
-                <form
-                    className="mt-4 flex gap-2"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        form.post('/customers', { preserveScroll: true, onSuccess: () => form.reset() });
-                    }}
-                >
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Nama pelanggan"
-                        value={form.data.name}
-                        onChange={(e) => form.setData('name', e.target.value)}
-                    />
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="No. telp"
-                        value={form.data.no_telp}
-                        onChange={(e) => form.setData('no_telp', e.target.value)}
-                    />
-                    <button type="submit" className="rounded-lg bg-zinc-900 px-3 py-1 text-sm text-white">
-                        Tambah
-                    </button>
-                </form>
+            <div className="mt-6 space-y-6">
+                <Card title="Tambah pelanggan">
+                    <form
+                        className="flex flex-wrap items-end gap-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.post('/customers', { preserveScroll: true, onSuccess: () => form.reset() });
+                        }}
+                    >
+                        <Field label="Nama pelanggan">
+                            <Input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} placeholder="Nama pelanggan" />
+                        </Field>
+                        <Field label="No. telp">
+                            <Input value={form.data.no_telp} onChange={(e) => form.setData('no_telp', e.target.value)} placeholder="No. telp" className="w-36" />
+                        </Field>
+                        <Button type="submit" loading={form.processing}>
+                            Tambah
+                        </Button>
+                    </form>
+                </Card>
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Nama</th>
-                            <th className="py-2">No. telp</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {customers.map((customer) => (
-                            <tr key={customer.id} className="border-b">
-                                <td className="py-2">{customer.name}</td>
-                                <td className="py-2">{customer.no_telp ?? '-'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <Table.Card icon={<IconUsers size={18} />} title="Pelanggan" description={`${customers.length} pelanggan`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Nama</Table.Th>
+                                <Table.Th>No. telp</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {customers.length === 0 ? (
+                                <Table.Empty colSpan={2} message="Belum ada pelanggan." />
+                            ) : (
+                                customers.map((customer) => (
+                                    <Table.Tr key={customer.id}>
+                                        <Table.Td>{customer.name}</Table.Td>
+                                        <Table.Td>{customer.no_telp ?? '-'}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

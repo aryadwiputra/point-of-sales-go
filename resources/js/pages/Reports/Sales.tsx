@@ -1,4 +1,14 @@
 import { Head, router } from '@inertiajs/react';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import DateInput from '@/components/ui/DateInput';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
+import PageHeader from '@/components/ui/PageHeader';
+import Select from '@/components/ui/Select';
+import StatCard from '@/components/ui/StatCard';
+import Table from '@/components/ui/Table';
 
 interface Transaction {
     id: number;
@@ -50,109 +60,93 @@ export default function Sales({ transactions, summary, filters, cashiers }: Prop
     return (
         <>
             <Head title="Laporan Penjualan" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Laporan Penjualan</h1>
-
-                <form
-                    className="mt-4 flex flex-wrap items-end gap-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        submit(event.currentTarget as HTMLFormElement);
-                    }}
-                >
-                    <label className="text-xs">
-                        Dari
-                        <input
-                            type="date"
-                            name="from"
-                            defaultValue={filters.from}
-                            className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm"
-                        />
-                    </label>
-                    <label className="text-xs">
-                        Sampai
-                        <input
-                            type="date"
-                            name="to"
-                            defaultValue={filters.to}
-                            className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm"
-                        />
-                    </label>
-                    <label className="text-xs">
-                        Kasir
-                        <select name="cashier_id" defaultValue={filters.cashier_id} className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm">
-                            <option value="">Semua</option>
-                            {cashiers.map((cashier) => (
-                                <option key={cashier.id} value={cashier.id}>
-                                    {cashier.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className="text-xs">
-                        Pelanggan
-                        <input
-                            type="text"
-                            name="customer_id"
-                            defaultValue={filters.customer_id}
-                            placeholder="id"
-                            className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm"
-                        />
-                    </label>
-                    <button type="submit" className="rounded border dark:border-zinc-700 px-3 py-2 text-sm">
-                        Filter
-                    </button>
-                </form>
-
-                <div className="mt-4 flex gap-6 text-sm">
-                    <div>
-                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Transaksi:</span> {summary.transactions}
-                    </div>
-                    <div>
-                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Total kotor:</span> {rupiah(summary.gross_total)}
-                    </div>
-                    <div>
-                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Diskon:</span> {rupiah(summary.discount)}
-                    </div>
-                    <div>
-                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Kredit:</span> {rupiah(summary.credit)}
-                    </div>
-                    <a href="/reports/sales/export" className="underline">
+            <PageHeader
+                title="Laporan Penjualan"
+                actions={
+                    <a
+                        href="/reports/sales/export"
+                        className="text-sm font-medium text-primary-600 underline hover:text-primary-700 dark:text-primary-400"
+                    >
                         Export CSV
                     </a>
+                }
+            />
+
+            <div className="mt-6 space-y-6">
+                <Card title="Filter">
+                    <form
+                        className="flex flex-wrap items-end gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            submit(event.currentTarget as HTMLFormElement);
+                        }}
+                    >
+                        <Field label="Dari">
+                            <DateInput name="from" defaultValue={filters.from} />
+                        </Field>
+                        <Field label="Sampai">
+                            <DateInput name="to" defaultValue={filters.to} />
+                        </Field>
+                        <Field label="Kasir" className="w-44">
+                            <Select name="cashier_id" defaultValue={filters.cashier_id} fullWidth={false}>
+                                <option value="">Semua</option>
+                                {cashiers.map((cashier) => (
+                                    <option key={cashier.id} value={cashier.id}>
+                                        {cashier.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field label="Pelanggan">
+                            <Input name="customer_id" defaultValue={filters.customer_id} placeholder="id" className="w-32" />
+                        </Field>
+                        <Button type="submit" variant="secondary">
+                            Filter
+                        </Button>
+                    </form>
+                </Card>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatCard title="Transaksi" value={summary.transactions} tone="slate" />
+                    <StatCard title="Total kotor" value={rupiah(summary.gross_total)} tone="primary" />
+                    <StatCard title="Diskon" value={rupiah(summary.discount)} tone="warning" />
+                    <StatCard title="Kredit" value={rupiah(summary.credit)} tone="danger" />
                 </div>
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Invoice</th>
-                            <th className="py-2">Tanggal</th>
-                            <th className="py-2">Kasir</th>
-                            <th className="py-2">Pelanggan</th>
-                            <th className="py-2 text-right">Total</th>
-                            <th className="py-2">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {transactions.map((transaction) => (
-                            <tr key={transaction.id} className="border-b">
-                                <td className="py-2">{transaction.invoice}</td>
-                                <td className="py-2">{transaction.created_at}</td>
-                                <td className="py-2">{transaction.cashier?.name ?? '-'}</td>
-                                <td className="py-2">{transaction.customer?.name ?? '-'}</td>
-                                <td className="py-2 text-right">{rupiah(transaction.grand_total)}</td>
-                                <td className="py-2">{transaction.payment_status}</td>
-                            </tr>
-                        ))}
-                        {transactions.length === 0 && (
-                            <tr>
-                                <td colSpan={6} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                                    Tidak ada transaksi.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+                <Table.Card title="Transaksi" description={`${transactions.length} transaksi`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Invoice</Table.Th>
+                                <Table.Th>Tanggal</Table.Th>
+                                <Table.Th>Kasir</Table.Th>
+                                <Table.Th>Pelanggan</Table.Th>
+                                <Table.Th align="right">Total</Table.Th>
+                                <Table.Th>Status</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {transactions.length === 0 ? (
+                                <Table.Empty colSpan={6} message="Tidak ada transaksi." />
+                            ) : (
+                                transactions.map((transaction) => (
+                                    <Table.Tr key={transaction.id}>
+                                        <Table.Td>{transaction.invoice}</Table.Td>
+                                        <Table.Td>{transaction.created_at}</Table.Td>
+                                        <Table.Td>{transaction.cashier?.name ?? '-'}</Table.Td>
+                                        <Table.Td>{transaction.customer?.name ?? '-'}</Table.Td>
+                                        <Table.Td align="right">{rupiah(transaction.grand_total)}</Table.Td>
+                                        <Table.Td>
+                                            <Badge tone={transaction.payment_status === 'paid' ? 'success' : 'warning'}>
+                                                {transaction.payment_status}
+                                            </Badge>
+                                        </Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

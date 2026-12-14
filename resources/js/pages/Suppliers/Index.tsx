@@ -1,4 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
+import { IconTruckDelivery } from '@tabler/icons-react';
+import Card from '@/components/ui/Card';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
+import Button from '@/components/ui/Button';
+import Table from '@/components/ui/Table';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Supplier {
     id: number;
@@ -17,57 +24,56 @@ export default function Index({ suppliers }: Props) {
     return (
         <>
             <Head title="Supplier" />
-            <div className="p-6">
-                <h1 className="text-xl font-medium">Supplier</h1>
+            <PageHeader title="Supplier" description="Daftar supplier tenant ini." />
 
-                <form
-                    className="mt-4 flex gap-2"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        form.post('/suppliers', { preserveScroll: true, onSuccess: () => form.reset() });
-                    }}
-                >
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Nama supplier"
-                        value={form.data.name}
-                        onChange={(e) => form.setData('name', e.target.value)}
-                    />
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Telepon"
-                        value={form.data.phone}
-                        onChange={(e) => form.setData('phone', e.target.value)}
-                    />
-                    <input
-                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
-                        placeholder="Email"
-                        value={form.data.email}
-                        onChange={(e) => form.setData('email', e.target.value)}
-                    />
-                    <button type="submit" className="rounded-lg bg-zinc-900 px-3 py-1 text-sm text-white">
-                        Tambah
-                    </button>
-                </form>
+            <div className="mt-6 space-y-6">
+                <Card title="Tambah supplier">
+                    <form
+                        className="flex flex-wrap items-end gap-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.post('/suppliers', { preserveScroll: true, onSuccess: () => form.reset() });
+                        }}
+                    >
+                        <Field label="Nama supplier">
+                            <Input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} placeholder="Nama supplier" />
+                        </Field>
+                        <Field label="Telepon">
+                            <Input value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} placeholder="Telepon" className="w-36" />
+                        </Field>
+                        <Field label="Email">
+                            <Input value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} placeholder="Email" className="w-48" />
+                        </Field>
+                        <Button type="submit" loading={form.processing}>
+                            Tambah
+                        </Button>
+                    </form>
+                </Card>
 
-                <table className="mt-4 w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                            <th className="py-2">Nama</th>
-                            <th className="py-2">Telepon</th>
-                            <th className="py-2">Email</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {suppliers.map((supplier) => (
-                            <tr key={supplier.id} className="border-b">
-                                <td className="py-2">{supplier.name}</td>
-                                <td className="py-2">{supplier.phone ?? '-'}</td>
-                                <td className="py-2">{supplier.email ?? '-'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <Table.Card icon={<IconTruckDelivery size={18} />} title="Supplier" description={`${suppliers.length} supplier`}>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Nama</Table.Th>
+                                <Table.Th>Telepon</Table.Th>
+                                <Table.Th>Email</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {suppliers.length === 0 ? (
+                                <Table.Empty colSpan={3} message="Belum ada supplier." />
+                            ) : (
+                                suppliers.map((supplier) => (
+                                    <Table.Tr key={supplier.id}>
+                                        <Table.Td>{supplier.name}</Table.Td>
+                                        <Table.Td>{supplier.phone ?? '-'}</Table.Td>
+                                        <Table.Td>{supplier.email ?? '-'}</Table.Td>
+                                    </Table.Tr>
+                                ))
+                            )}
+                        </Table.Tbody>
+                    </Table>
+                </Table.Card>
             </div>
         </>
     );

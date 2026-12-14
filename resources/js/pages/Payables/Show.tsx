@@ -1,4 +1,8 @@
 import { Head } from '@inertiajs/react';
+import Badge from '@/components/ui/Badge';
+import type { BadgeTone } from '@/components/ui/Badge';
+import Card from '@/components/ui/Card';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Payment {
     id: number;
@@ -23,37 +27,56 @@ interface Props {
 const rupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 
+const statusTone = (status: string): BadgeTone =>
+    status === 'paid' ? 'success' : status === 'partial' ? 'warning' : status === 'overdue' ? 'danger' : 'slate';
+
+const statusLabel = (status: string) =>
+    ({ paid: 'Lunas', partial: 'Sebagian', unpaid: 'Belum bayar', overdue: 'Terlambat' } as Record<string, string>)[status] ?? status;
+
 export default function Show({ payable, payments }: Props) {
     return (
         <>
             <Head title={payable.document_number} />
-            <div className="mx-auto max-w-lg p-6">
-                <h1 className="text-xl font-medium">{payable.document_number}</h1>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
-                    {payable.status} · jatuh tempo {payable.due_date ?? '-'}
-                </p>
+            <PageHeader title={payable.document_number} description={`Jatuh tempo ${payable.due_date ?? '-'}`} />
 
-                <div className="mt-4 flex justify-between text-sm">
-                    <span>Total</span>
-                    <span>{rupiah(payable.total)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                    <span>Terbayar</span>
-                    <span>{rupiah(payable.paid)}</span>                </div>
-                <div className="flex justify-between border-t pt-2 text-sm font-medium">
-                    <span>Sisa</span>
-                    <span>{rupiah(payable.total - payable.paid)}</span>
-                </div>
+            <div className="mt-6 max-w-lg space-y-6">
+                <Card title="Ringkasan hutang">
+                    <dl className="space-y-2 text-sm">
+                        <div className="flex items-center justify-between gap-4">
+                            <dt className="text-slate-500 dark:text-slate-400">Status</dt>
+                            <dd>
+                                <Badge tone={statusTone(payable.status)}>{statusLabel(payable.status)}</Badge>
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <dt className="text-slate-500 dark:text-slate-400">Total</dt>
+                            <dd>{rupiah(payable.total)}</dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <dt className="text-slate-500 dark:text-slate-400">Terbayar</dt>
+                            <dd>{rupiah(payable.paid)}</dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-2 font-medium text-slate-900 dark:border-slate-800 dark:text-slate-100">
+                            <dt>Sisa</dt>
+                            <dd>{rupiah(payable.total - payable.paid)}</dd>
+                        </div>
+                    </dl>
+                </Card>
 
-                <h2 className="mt-6 text-sm font-medium">Pembayaran</h2>
-                <ul className="mt-2 text-sm">
-                    {payments.map((payment) => (
-                        <li key={payment.id} className="flex justify-between border-b py-2">
-                            <span>{rupiah(payment.amount)}</span>
-                            <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{payment.paid_at ?? '-'}</span>
-                        </li>
-                    ))}
-                </ul>
+                <Card title="Pembayaran" description={`${payments.length} pembayaran`}>
+                    {payments.length === 0 ? (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada pembayaran.</p>
+                    ) : (
+                        <ul className="text-sm">
+                            {payments.map((payment) => (
+                                <li key={payment.id} className="flex items-center justify-between gap-4 border-b border-slate-100 py-2 last:border-0 dark:border-slate-800">
+                                    <span>{rupiah(payment.amount)}</span>
+                                    <span className="text-slate-500 dark:text-slate-400">{payment.paid_at ?? '-'}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
             </div>
         </>
     );
