@@ -1,0 +1,21 @@
+package models
+
+import "time"
+
+// TransactionTender is one payment against a transaction. A transaction may
+// have several tenders (split payment).
+type TransactionTender struct {
+	ID            int64      `json:"id"`
+	TenantID      int64      `json:"tenant_id"`
+	TransactionID int64      `json:"transaction_id"`
+	Method        string     `json:"method" db:",default"`
+	Amount        int64      `json:"amount" db:",default"`
+	CashReceived  *int64     `json:"cash_received"`
+	Change        int64      `json:"change" db:",default"`
+	PaymentStatus string     `json:"payment_status" db:",default"`
+	PaidAt        *time.Time `json:"paid_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+
+	Transaction *Transaction `json:"transaction,omitzero" model:"belongs_to"`
+}

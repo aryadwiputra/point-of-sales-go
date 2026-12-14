@@ -3,15 +3,130 @@ package routes
 import (
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/customers"
+	"app/handlers/dashboard"
+	"app/handlers/dine"
+	"app/handlers/goodsreceivings"
+	"app/handlers/kitchen"
+	"app/handlers/loyalty"
+	"app/handlers/members"
+	"app/handlers/modifiers"
+	"app/handlers/payables"
+	"app/handlers/platform"
+	"app/handlers/pos"
+	"app/handlers/products"
+	"app/handlers/purchaseorders"
+	"app/handlers/receivables"
+	"app/handlers/registrations"
+	"app/handlers/sessions"
+	"app/handlers/setup"
+	"app/handlers/stockopnames"
+	"app/handlers/suppliers"
+	"app/handlers/transactions"
+	"app/handlers/transfers"
+	"app/handlers/vouchers"
 	"app/handlers/welcome"
+	"app/tenants"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
+
+	route.Get("/register", registrations.Create).Name("register")
+	route.Post("/register", registrations.Store).Name("register.store")
+
+	guests := route.Middleware(auth.RedirectIfAuthenticated{})
+	guests.Get("/login", sessions.Create).Name("login")
+	guests.Post("/login", sessions.Store).Name("login.store")
+	route.Post("/logout", sessions.Destroy).Name("logout")
+
+	setupGroup := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(tenants.Resolve)).
+		Prefix("/setup")
+	setupGroup.Get("/", setup.Show).Name("setup")
+	setupGroup.Post("/", setup.Store).Name("setup.store")
+
+	app := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(tenants.Resolve))
+	app.Get("/dashboard", dashboard.Show).Name("dashboard")
+
+	app.Get("/pos", pos.Show).Name("pos")
+	app.Post("/pos/cart", pos.AddToCart).Name("pos.cart")
+	app.Patch("/pos/cart", pos.UpdateCart).Name("pos.cart.update")
+	app.Post("/pos/checkout", pos.Checkout).Name("pos.checkout")
+
+	app.Get("/transactions", transactions.Index).Name("transactions.index")
+	app.Get("/transactions/{transaction}", transactions.Show).Name("transactions.show")
+
+	app.Get("/products", products.Index).Name("products.index")
+	app.Post("/products", products.Store).Name("products.store")
+
+	app.Get("/stock-opnames", stockopnames.Index).Name("stockopnames.index")
+	app.Get("/stock-opnames/{opname}", stockopnames.Show).Name("stockopnames.show")
+	app.Post("/stock-opnames", stockopnames.Store).Name("stockopnames.store")
+	app.Post("/stock-opnames/items", stockopnames.AddItem).Name("stockopnames.items")
+	app.Patch("/stock-opnames/items/{item}", stockopnames.SetStock).Name("stockopnames.items.set")
+	app.Post("/stock-opnames/{opname}/finalize", stockopnames.Finalize).Name("stockopnames.finalize")
+
+	app.Get("/stock-transfers", transfers.Index).Name("transfers.index")
+	app.Get("/stock-transfers/{transfer}", transfers.Show).Name("transfers.show")
+	app.Post("/stock-transfers", transfers.Store).Name("transfers.store")
+	app.Post("/stock-transfers/{transfer}/send", transfers.Send).Name("transfers.send")
+	app.Post("/stock-transfers/{transfer}/receive", transfers.Receive).Name("transfers.receive")
+	app.Post("/stock-transfers/{transfer}/cancel", transfers.Cancel).Name("transfers.cancel")
+
+	app.Get("/customers", customers.Index).Name("customers.index")
+	app.Post("/customers", customers.Store).Name("customers.store")
+
+	app.Get("/suppliers", suppliers.Index).Name("suppliers.index")
+	app.Post("/suppliers", suppliers.Store).Name("suppliers.store")
+
+	app.Get("/receivables", receivables.Index).Name("receivables.index")
+	app.Get("/receivables/{receivable}", receivables.Show).Name("receivables.show")
+	app.Post("/receivables/pay", receivables.Pay).Name("receivables.pay")
+	app.Post("/receivable-payments/{payment}/approve", receivables.Approve).Name("receivable-payments.approve")
+	app.Post("/receivable-payments/{payment}/deny", receivables.Deny).Name("receivable-payments.deny")
+
+	app.Get("/payables", payables.Index).Name("payables.index")
+	app.Get("/payables/{payable}", payables.Show).Name("payables.show")
+	app.Post("/payables/pay", payables.Pay).Name("payables.pay")
+
+	app.Get("/purchase-orders", purchaseorders.Index).Name("purchase-orders.index")
+	app.Get("/purchase-orders/{order}", purchaseorders.Show).Name("purchase-orders.show")
+	app.Post("/purchase-orders/{order}/place", purchaseorders.Place).Name("purchase-orders.place")
+	app.Post("/purchase-orders/{order}/cancel", purchaseorders.Cancel).Name("purchase-orders.cancel")
+
+	app.Get("/goods-receivings", goodsreceivings.Index).Name("goods-receivings.index")
+	app.Get("/goods-receivings/{receiving}", goodsreceivings.Show).Name("goods-receivings.show")
+	app.Post("/goods-receivings", goodsreceivings.Store).Name("goods-receivings.store")
+
+	app.Get("/dine", dine.Index).Name("dine.index")
+	app.Get("/dine/{table}", dine.Show).Name("dine.show")
+	app.Post("/dine/{table}/order", dine.Store).Name("dine.order")
+	app.Post("/dine/{order}/accept", dine.Accept).Name("dine.accept")
+	app.Post("/dine/{order}/reject", dine.Reject).Name("dine.reject")
+
+	app.Get("/kitchen", kitchen.Board).Name("kitchen.board")
+	app.Patch("/kitchen/items", kitchen.UpdateItem).Name("kitchen.item")
+	app.Post("/kitchen/{ticket}/clear", kitchen.ClearTicket).Name("kitchen.clear")
+
+	app.Get("/modifiers", modifiers.Index).Name("modifiers.index")
+	app.Post("/modifiers", modifiers.Store).Name("modifiers.store")
+	app.Post("/modifiers/options", modifiers.StoreModifier).Name("modifiers.options")
+
+	app.Get("/members", members.Index).Name("members.index")
+	app.Post("/members/upgrade", members.Upgrade).Name("members.upgrade")
+
+	app.Get("/vouchers", vouchers.Index).Name("vouchers.index")
+	app.Post("/vouchers", vouchers.Issue).Name("vouchers.issue")
+
+	app.Get("/loyalty", loyalty.Show).Name("loyalty.show")
+
+	platformGroup := route.Middleware(auth.Authenticate{}).Prefix("/platform")
+	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

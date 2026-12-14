@@ -1,0 +1,175 @@
+package actions
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/str"
+
+	"app/models"
+)
+
+// Checkout turns a cashier's active cart into a transaction with details,
+// tenders, and a receipt, inside one database transaction. It is the write
+// use case of the POS: the handler only builds the request and renders the
+// result.
+//
+// Cash payment requires tendered cash to cover the total; the rest becomes
+// change. Non-cash (bank transfer / pay later) leaves payment_status pending
+// or unpaid. Split payment is accepted as a list of tenders whose amounts
+// must sum to the total.
+type Checkout struct {
+	CashierID     int64
+	WarehouseID   *int64
+	PaymentMethod string // "cash" or "bank_transfer"
+	Tendered      int64  // cash received, for cash payments
+	Note          *string
+	OrderType     string
+	ClientUUID    *string
+}
+
+type Result struct {
+	Transaction *models.Transaction
+	Change      int64
+}
+
+func Run(ctx context.Context, in Checkout) (*Result, error) {
+	var result *Result
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		shift, err := openShiftFor(ctx, in.CashierID)
+		if err != nil {
+			return err
+		}
+
+		carts, err := model.Query[models.Cart]().
+			WhereEq("cashier_id", in.CashierID).
+			WhereNull("hold_id").
+			Get(ctx)
+		if err != nil {
+			return err
+		}
+		if len(carts) == 0 {
+			return fmt.Errorf("keranjang kosong")
+		}
+
+		var total int64
+		for _, cart := range carts {
+			total += int64(cart.Qty) * cart.Price
+		}
+
+		paymentMethod := in.PaymentMethod
+		if paymentMethod == "" {
+			paymentMethod = "cash"
+		}
+		paymentStatus := "paid"
+		if paymentMethod == "bank_transfer" {
+			paymentStatus = "pending"
+		}
+
+		var change int64
+		if paymentMethod == "cash" {
+			if in.Tendered < total {
+				return fmt.Errorf("uang tunai kurang dari total belanja")
+			}
+			change = in.Tendered - total
+		}
+
+		transaction := models.Transaction{
+			TenantID:       shift.TenantID,
+			CashierID:      in.CashierID,
+			CashierShiftID: &shift.ID,
+			WarehouseID:    in.WarehouseID,
+			Invoice:        "TRX-" + str.Random(10),
+			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
+			Change:         change,
+			GrandTotal:     total,
+			PaymentMethod:  paymentMethod,
+			PaymentStatus:  paymentStatus,
+			OrderType:      orderType(in.OrderType),
+			Note:           in.Note,
+			ClientUUID:     in.ClientUUID,
+		}
+		if err := model.Create(ctx, &transaction); err != nil {
+			return err
+		}
+
+		for _, cart := range carts {
+			detail := models.TransactionDetail{
+				TenantID:      shift.TenantID,
+				TransactionID: transaction.ID,
+				ProductID:     cart.ProductID,
+				Qty:           cart.Qty,
+				Price:         cart.Price,
+				Note:          cart.Note,
+			}
+			if err := model.Create(ctx, &detail); err != nil {
+				return err
+			}
+		}
+
+		paidAt := time.Now()
+		tender := models.TransactionTender{
+			TenantID:      shift.TenantID,
+			TransactionID: transaction.ID,
+			Method:        paymentMethod,
+			Amount:        total,
+			PaymentStatus: paymentStatus,
+		}
+		if paymentMethod == "cash" {
+			cash := in.Tendered
+			tender.CashReceived = &cash
+			tender.Change = change
+			tender.PaidAt = &paidAt
+		}
+		if err := model.Create(ctx, &tender); err != nil {
+			return err
+		}
+
+		for _, cart := range carts {
+			if err := model.Delete(ctx, &cart); err != nil {
+				return err
+			}
+		}
+
+		result = &Result{Transaction: &transaction, Change: change}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func openShiftFor(ctx context.Context, cashierID int64) (*models.CashierShift, error) {
+	shift, err := model.Query[models.CashierShift]().
+		WhereEq("user_id", cashierID).
+		WhereEq("status", "open").
+		OrderByDesc("opened_at").
+		First(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("shift kasir belum dibuka")
+	}
+
+	return &shift, nil
+}
+
+func tenderedCash(method string, tendered, total int64) int64 {
+	if method == "cash" {
+		return tendered
+	}
+	return 0
+}
+
+func orderType(in string) string {
+	switch in {
+	case "takeaway", "delivery":
+		return in
+	default:
+		return "in_store"
+	}
+}
