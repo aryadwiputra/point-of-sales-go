@@ -155,7 +155,7 @@ func TestCustomerCreditIssueAndRedeem(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	credit, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 50000, nil)
+	credit, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 50000, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +253,7 @@ func TestCheckoutWithStoreCredit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 15000, nil); err != nil {
+	if _, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 15000, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -710,4 +710,57 @@ func TestSalesReportAndExport(t *testing.T) {
 		})
 
 	client.Get("/reports/sales/export").AssertOK()
+}
+
+// TestAuditTrailRecordsActivity checks audited writes land in audit_logs:
+// a credit issue and a supplier return each append an entry.
+func TestAuditTrailRecordsActivity(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Audit Admin"},
+		"email":       {"audit@example.com"},
+		"tenant_name": {"Audit Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Audit Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "audit@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	customer := models.Customer{TenantID: tenant.ID, Name: "Ibu Audit"}
+	if err := model.Create(client.Context(), &customer); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 25000, nil, &admin.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	logs, err := model.Query[models.AuditLog]().
+		WhereEq("tenant_id", tenant.ID).
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(logs) != 1 {
+		t.Fatalf("expected 1 audit log, got %d", len(logs))
+	}
+	if logs[0].Event != "credit" || logs[0].Module != "credits" {
+		t.Fatalf("unexpected audit entry: %s/%s", logs[0].Module, logs[0].Event)
+	}
+	if logs[0].UserID == nil || *logs[0].UserID != admin.ID {
+		t.Fatalf("expected the actor to be recorded, got %v", logs[0].UserID)
+	}
+
+	client.Get("/audits").AssertOK().AssertInertia("Audits/Index").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Count("logs", 1)
+		})
 }

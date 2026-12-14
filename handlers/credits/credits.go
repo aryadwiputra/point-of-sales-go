@@ -42,7 +42,9 @@ func Issue(r *web.Request) *web.Response {
 
 	tenant, _ := tenants.Tenant(r)
 
-	if _, err := actions.IssueCredit(r, tenant.ID, form.CustomerID, form.Amount, form.Note); err != nil {
+	user := models.CurrentUser(r)
+
+	if _, err := actions.IssueCredit(r, tenant.ID, form.CustomerID, form.Amount, form.Note, &user.ID); err != nil {
 		return web.Fail(err)
 	}
 

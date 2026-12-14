@@ -46,6 +46,12 @@ func PayReceivable(ctx context.Context, receivableID, userID int64, amount int64
 			return err
 		}
 
+		if err := Audit(ctx, receivable.TenantID, &userID, "payment", "receivables",
+			new("Receivable"), &receivable.ID, "Pembayaran piutang dicatat", nil,
+			map[string]any{"amount": amount, "approval_status": payment.ApprovalStatus}); err != nil {
+			return err
+		}
+
 		if pending {
 			return nil
 		}

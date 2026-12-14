@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/audits"
 	"app/handlers/credits"
 	"app/handlers/customers"
 	"app/handlers/dashboard"
@@ -114,6 +115,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/reports/sales", reports.Sales).Name("reports.sales")
 	app.Get("/reports/sales/export", reports.ExportSales).Name("reports.sales.export")
+
+	app.Get("/audits", audits.Index).Name("audits.index")
 
 	app.Get("/credits", credits.Index).Name("credits.index")
 	app.Post("/credits", credits.Issue).Name("credits.issue")

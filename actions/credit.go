@@ -9,7 +9,7 @@ import (
 )
 
 // IssueCredit adds store credit to a customer.
-func IssueCredit(ctx context.Context, tenantID, customerID int64, amount int64, notes *string) (*models.CustomerCredit, error) {
+func IssueCredit(ctx context.Context, tenantID, customerID int64, amount int64, notes *string, actorID *int64) (*models.CustomerCredit, error) {
 	credit := models.CustomerCredit{
 		TenantID:   tenantID,
 		CustomerID: customerID,
@@ -18,6 +18,12 @@ func IssueCredit(ctx context.Context, tenantID, customerID int64, amount int64, 
 		Notes:      notes,
 	}
 	if err := model.Create(ctx, &credit); err != nil {
+		return nil, err
+	}
+
+	if err := Audit(ctx, tenantID, actorID, "credit", "credits",
+		new("CustomerCredit"), &credit.ID, "Kredit pelanggan diterbitkan", nil,
+		map[string]any{"amount": amount}); err != nil {
 		return nil, err
 	}
 

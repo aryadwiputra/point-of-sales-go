@@ -47,7 +47,9 @@ func AddMember(r *web.Request) *web.Response {
 		role = "member"
 	}
 
-	if _, err := actions.AddMember(r, tenant.ID, form.Email, role); err != nil {
+	user := models.CurrentUser(r)
+
+	if _, err := actions.AddMember(r, tenant.ID, form.Email, role, &user.ID); err != nil {
 		return web.Fail(err)
 	}
 

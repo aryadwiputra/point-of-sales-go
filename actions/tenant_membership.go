@@ -11,7 +11,7 @@ import (
 // AddMember puts a user into a tenant: finds the user by email (creating a
 // tenant-less account when missing), then attaches the membership. Returns
 // the membership; an existing membership is left untouched.
-func AddMember(ctx context.Context, tenantID int64, email, role string) (*models.TenantMembership, error) {
+func AddMember(ctx context.Context, tenantID int64, email, role string, actorID *int64) (*models.TenantMembership, error) {
 	user, err := model.Query[models.User]().WhereEq("email", email).First(ctx)
 	if err != nil {
 		created := models.User{Name: email, Email: email, Role: role}
@@ -35,6 +35,12 @@ func AddMember(ctx context.Context, tenantID int64, email, role string) (*models
 		UserID:   user.ID,
 	}
 	if err := model.Create(ctx, &membership); err != nil {
+		return nil, err
+	}
+
+	if err := Audit(ctx, tenantID, actorID, "membership", "platform",
+		new("TenantMembership"), &membership.ID, "Member ditambahkan ke tenant", nil,
+		map[string]any{"user_id": user.ID, "email": user.Email}); err != nil {
 		return nil, err
 	}
 

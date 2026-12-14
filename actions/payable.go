@@ -39,6 +39,12 @@ func PayPayable(ctx context.Context, payableID, userID int64, amount int64, meth
 			return err
 		}
 
+		if err := Audit(ctx, payable.TenantID, &userID, "payment", "payables",
+			new("Payable"), &payable.ID, "Pembayaran hutang dicatat", nil,
+			map[string]any{"amount": amount}); err != nil {
+			return err
+		}
+
 		return applyPayablePayments(ctx, &payable)
 	})
 	if err != nil {

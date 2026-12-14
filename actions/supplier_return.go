@@ -78,6 +78,12 @@ func ReturnGoods(ctx context.Context, in ReturnInput) (*models.SupplierReturn, e
 			}
 		}
 
+		if err := Audit(ctx, in.TenantID, in.CreatedBy, "return", "supplier_returns",
+			new("SupplierReturn"), &doc.ID, "Retur supplier dicatat", nil,
+			map[string]any{"document": doc.DocumentNumber, "lines": len(in.SupplierReturnLines)}); err != nil {
+			return err
+		}
+
 		// Offset the payable: the returned goods reduce what is owed.
 		if in.PayableID != nil {
 			payable, err := model.Find[models.Payable](ctx, *in.PayableID)
