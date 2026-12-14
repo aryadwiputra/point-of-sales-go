@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"testing"
 
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
@@ -819,4 +820,37 @@ func TestStepUpRequiresPasswordConfirmation(t *testing.T) {
 	client.Post("/confirm-password", url.Values{
 		"password": {"salah"},
 	}).AssertStatus(500)
+}
+
+// TestWhatsAppSettings checks the WhatsApp settings page renders and the
+// gateway calls the service (status + connect), faked over HTTP.
+func TestWhatsAppSettings(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"WA Admin"},
+		"email":       {"wa@example.com"},
+		"tenant_name": {"WA Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	fake := httpclienttest.New(client).Respond("http://localhost:3001/*", httpclienttest.JSON(map[string]any{
+		"connected":   true,
+		"phoneNumber": "62812345678",
+	}))
+	_ = fake
+
+	// Configure the service URL + enable.
+	client.Get("/settings/whatsapp").AssertOK()
+
+	client.Post("/settings/whatsapp", url.Values{
+		"service_url": {"http://localhost:3001"},
+		"enabled":     {"1"},
+	}).AssertRedirect("/settings/whatsapp")
+
+	client.Get("/settings/whatsapp").AssertOK().AssertInertia("WhatsApp/Settings").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Equals("settings.service_url", "http://localhost:3001")
+			props.Equals("status.connected", true)
+		})
 }

@@ -36,6 +36,7 @@ import (
 	"app/handlers/transfers"
 	"app/handlers/vouchers"
 	"app/handlers/welcome"
+	"app/handlers/whatsapp"
 	"app/tenants"
 )
 
@@ -152,6 +153,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/settings/payments", payments.Edit).Name("payments.edit")
 	app.Post("/settings/payments", payments.Update).Name("payments.update")
+
+	app.Get("/settings/whatsapp", whatsapp.Edit).Name("whatsapp.edit")
+	app.Post("/settings/whatsapp", whatsapp.Update).Name("whatsapp.update")
+	app.Post("/settings/whatsapp/connect", whatsapp.Connect).Name("whatsapp.connect")
+	app.Post("/settings/whatsapp/disconnect", whatsapp.Disconnect).Name("whatsapp.disconnect")
+	app.Post("/settings/whatsapp/send", whatsapp.Send).Name("whatsapp.send")
 
 	platformGroup := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(sessions.StepUp)).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")
