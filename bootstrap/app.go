@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -77,6 +78,22 @@ func share(r *web.Request) (inertia.Props, error) {
 			}
 
 			return tenants.ForUser(ctx, user)
+		}),
+		"pending_discount_approvals": inertia.Lazy(func(ctx context.Context) (int, error) {
+			user := models.CurrentUser(ctx)
+			if user == nil || user.TenantID == nil {
+				return 0, nil
+			}
+
+			pending, err := model.Query[models.Transaction]().
+				WhereEq("tenant_id", *user.TenantID).
+				WhereEq("discount_approval_status", "pending").
+				Count(ctx)
+			if err != nil {
+				return 0, err
+			}
+
+			return pending, nil
 		}),
 	}, nil
 }

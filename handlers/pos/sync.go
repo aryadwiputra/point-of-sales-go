@@ -12,14 +12,15 @@ import (
 
 // SyncForm is one offline checkout replayed by the browser flush.
 type SyncForm struct {
-	ClientUUID    string         `json:"client_uuid"`
-	Lines         []SyncLineForm `json:"lines"`
-	PaymentMethod string         `json:"payment_method"`
-	Tendered      int64          `json:"tendered"`
-	Note          *string        `json:"note"`
-	OrderType     string         `json:"order_type"`
-	CustomerID    *int64         `json:"customer_id"`
-	UseCredit     bool           `json:"use_credit"`
+	ClientUUID     string         `json:"client_uuid"`
+	Lines          []SyncLineForm `json:"lines"`
+	PaymentMethod  string         `json:"payment_method"`
+	Tendered       int64          `json:"tendered"`
+	Note           *string        `json:"note"`
+	OrderType      string         `json:"order_type"`
+	CustomerID     *int64         `json:"customer_id"`
+	UseCredit      bool           `json:"use_credit"`
+	ManualDiscount int64          `json:"manual_discount"`
 }
 
 type SyncLineForm struct {
@@ -68,16 +69,17 @@ func Sync(r *web.Request) *web.Response {
 	}
 
 	transaction, err := actions.RunSync(r, actions.SyncCheckout{
-		TenantID:      *tenantID,
-		CashierID:     user.ID,
-		ClientUUID:    form.ClientUUID,
-		Lines:         lines,
-		PaymentMethod: form.PaymentMethod,
-		Tendered:      form.Tendered,
-		Note:          form.Note,
-		OrderType:     form.OrderType,
-		CustomerID:    form.CustomerID,
-		UseCredit:     form.UseCredit,
+		TenantID:       *tenantID,
+		CashierID:      user.ID,
+		ClientUUID:     form.ClientUUID,
+		Lines:          lines,
+		PaymentMethod:  form.PaymentMethod,
+		Tendered:       form.Tendered,
+		Note:           form.Note,
+		OrderType:      form.OrderType,
+		CustomerID:     form.CustomerID,
+		UseCredit:      form.UseCredit,
+		ManualDiscount: form.ManualDiscount,
 	})
 	if err != nil {
 		return web.Fail(err)

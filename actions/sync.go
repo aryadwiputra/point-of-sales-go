@@ -25,16 +25,17 @@ type SyncLine struct {
 // without touching the server-side cart. client_uuid makes replay idempotent:
 // a second sync of the same uuid returns the existing transaction.
 type SyncCheckout struct {
-	TenantID      int64
-	CashierID     int64
-	ClientUUID    string
-	Lines         []SyncLine
-	PaymentMethod string
-	Tendered      int64
-	Note          *string
-	OrderType     string
-	CustomerID    *int64
-	UseCredit     bool
+	TenantID       int64
+	CashierID      int64
+	ClientUUID     string
+	Lines          []SyncLine
+	PaymentMethod  string
+	Tendered       int64
+	Note           *string
+	OrderType      string
+	CustomerID     *int64
+	UseCredit      bool
+	ManualDiscount int64
 }
 
 func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) {
@@ -93,6 +94,16 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 
 		total = pricingResult.SubtotalAfter
 
+		// A cashier-applied discount comes off the priced total on top of
+		// promo rules, like the online checkout.
+		if in.ManualDiscount > 0 {
+			if in.ManualDiscount > total {
+				total = 0
+			} else {
+				total -= in.ManualDiscount
+			}
+		}
+
 		// PPN: exclusive lines add tax on top, inclusive lines carve it out.
 		taxLines := make([]TaxLine, 0, len(in.Lines))
 		for _, line := range in.Lines {
@@ -147,7 +158,8 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			Invoice:        "TRX-" + str.Random(10),
 			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
 			Change:         change,
-			Discount:       pricingResult.DiscountTotal,
+			Discount:       pricingResult.DiscountTotal + in.ManualDiscount,
+			ManualDiscount: in.ManualDiscount,
 			CreditUsed:     creditUsed,
 			GrandTotal:     total,
 			TaxRate:        &tax.TaxRate,
@@ -161,6 +173,27 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 		}
 		if err := model.Create(ctx, transaction); err != nil {
 			return err
+		}
+
+		// A manual discount crossing the tenant's threshold parks the
+		// checkout as pending supervisor approval, like the online checkout.
+		if NeedsDiscountApproval(ctx, transaction) {
+			transaction.DiscountApprovalStatus = "pending"
+			transaction.PaymentStatus = "pending_approval"
+			if err := model.Save(ctx, transaction); err != nil {
+				return err
+			}
+
+			approval := models.DiscountApprovalLog{
+				TenantID:          in.TenantID,
+				TransactionID:     transaction.ID,
+				CashierID:         in.CashierID,
+				RequestedDiscount: in.ManualDiscount,
+				Status:            "pending",
+			}
+			if err := model.Create(ctx, &approval); err != nil {
+				return err
+			}
 		}
 
 		for _, line := range in.Lines {

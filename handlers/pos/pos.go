@@ -164,14 +164,15 @@ func Checkout(r *web.Request) *web.Response {
 	}
 
 	result, err := actions.Run(r, actions.Checkout{
-		CashierID:     models.CurrentUser(r).ID,
-		PaymentMethod: form.PaymentMethod,
-		Tendered:      form.Tendered,
-		Note:          form.Note,
-		OrderType:     form.OrderType,
-		ClientUUID:    form.ClientUUID,
-		CustomerID:    form.CustomerID,
-		UseCredit:     form.UseCredit,
+		CashierID:      models.CurrentUser(r).ID,
+		PaymentMethod:  form.PaymentMethod,
+		Tendered:       form.Tendered,
+		Note:           form.Note,
+		OrderType:      form.OrderType,
+		ClientUUID:     form.ClientUUID,
+		CustomerID:     form.CustomerID,
+		UseCredit:      form.UseCredit,
+		ManualDiscount: form.ManualDiscount,
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -181,13 +182,14 @@ func Checkout(r *web.Request) *web.Response {
 }
 
 type CheckoutForm struct {
-	PaymentMethod string  `json:"payment_method"`
-	Tendered      int64   `json:"tendered"`
-	Note          *string `json:"note"`
-	OrderType     string  `json:"order_type"`
-	ClientUUID    *string `json:"client_uuid"`
-	CustomerID    *int64  `json:"customer_id"`
-	UseCredit     bool    `json:"use_credit"`
+	PaymentMethod  string  `json:"payment_method"`
+	Tendered       int64   `json:"tendered"`
+	Note           *string `json:"note"`
+	OrderType      string  `json:"order_type"`
+	ClientUUID     *string `json:"client_uuid"`
+	CustomerID     *int64  `json:"customer_id"`
+	UseCredit      bool    `json:"use_credit"`
+	ManualDiscount int64   `json:"manual_discount"`
 }
 
 func openShift(r *web.Request, cashierID int64) (*models.CashierShift, error) {

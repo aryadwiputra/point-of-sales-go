@@ -62,6 +62,7 @@ export function menuSections(): MenuSection[] {
             title: 'Penjualan',
             items: [
                 { title: 'Transaksi', href: '/transactions', icon: <IconReceipt {...icon} /> },
+                { title: 'Approval Diskon', href: '/discount-approvals', icon: <IconReceipt {...icon} /> },
                 { title: 'Sales Return', href: '/sales-returns', icon: <IconRotate {...icon} /> },
                 { title: 'Dine In', href: '/dine', icon: <IconTable {...icon} /> },
                 { title: 'Kitchen', href: '/kitchen', icon: <IconToolsKitchen2 {...icon} /> },

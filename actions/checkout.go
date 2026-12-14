@@ -23,15 +23,16 @@ import (
 // or unpaid. Split payment is accepted as a list of tenders whose amounts
 // must sum to the total.
 type Checkout struct {
-	CashierID     int64
-	WarehouseID   *int64
-	PaymentMethod string // "cash", "bank_transfer", or a gateway method ("midtrans", "qris", "xendit")
-	Tendered      int64  // cash received, for cash payments
-	Note          *string
-	OrderType     string
-	ClientUUID    *string
-	CustomerID    *int64 // loyalty member the checkout belongs to, for pricing scope
-	UseCredit     bool   // draw the customer's store credit against the total
+	CashierID      int64
+	WarehouseID    *int64
+	PaymentMethod  string // "cash", "bank_transfer", or a gateway method ("midtrans", "qris", "xendit")
+	Tendered       int64  // cash received, for cash payments
+	Note           *string
+	OrderType      string
+	ClientUUID     *string
+	CustomerID     *int64 // loyalty member the checkout belongs to, for pricing scope
+	UseCredit      bool   // draw the customer's store credit against the total
+	ManualDiscount int64  // cashier-applied discount on top of promo rules, in rupiah
 }
 
 type Result struct {
@@ -109,6 +110,16 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 
 		total = pricingResult.SubtotalAfter
 
+		// A cashier-applied discount comes off the priced total on top of
+		// promo rules; it cannot exceed the total.
+		if in.ManualDiscount > 0 {
+			if in.ManualDiscount > total {
+				total = 0
+			} else {
+				total -= in.ManualDiscount
+			}
+		}
+
 		// PPN: exclusive lines add tax on top, inclusive lines carve it out.
 		// Tax applies to the discounted line totals, like Dikasir.
 		taxLines := make([]TaxLine, 0, len(pricingResult.Lines))
@@ -158,7 +169,8 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			Invoice:        "TRX-" + str.Random(10),
 			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
 			Change:         change,
-			Discount:       pricingResult.DiscountTotal,
+			Discount:       pricingResult.DiscountTotal + in.ManualDiscount,
+			ManualDiscount: in.ManualDiscount,
 			CreditUsed:     creditUsed,
 			GrandTotal:     total,
 			TaxRate:        &tax.TaxRate,
@@ -172,6 +184,27 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 		}
 		if err := model.Create(ctx, &transaction); err != nil {
 			return err
+		}
+
+		// A manual discount crossing the tenant's threshold parks the
+		// checkout as pending supervisor approval.
+		if NeedsDiscountApproval(ctx, &transaction) {
+			transaction.DiscountApprovalStatus = "pending"
+			transaction.PaymentStatus = "pending_approval"
+			if err := model.Save(ctx, &transaction); err != nil {
+				return err
+			}
+
+			approval := models.DiscountApprovalLog{
+				TenantID:          shift.TenantID,
+				TransactionID:     transaction.ID,
+				CashierID:         in.CashierID,
+				RequestedDiscount: in.ManualDiscount,
+				Status:            "pending",
+			}
+			if err := model.Create(ctx, &approval); err != nil {
+				return err
+			}
 		}
 
 		for _, cart := range carts {

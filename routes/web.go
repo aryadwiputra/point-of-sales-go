@@ -13,6 +13,7 @@ import (
 	"app/handlers/customers"
 	"app/handlers/dashboard"
 	"app/handlers/dine"
+	"app/handlers/discountapprovals"
 	"app/handlers/goodsreceivings"
 	"app/handlers/kitchen"
 	"app/handlers/loyalty"
@@ -78,6 +79,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/transactions", transactions.Index).Name("transactions.index")
 	app.Get("/transactions/{transaction}", transactions.Show).Name("transactions.show")
+
+	app.Get("/discount-approvals", discountapprovals.Index).Name("discount-approvals.index")
+	app.Post("/discount-approvals/{transaction}/approve", discountapprovals.Approve).Name("discount-approvals.approve")
+	app.Post("/discount-approvals/{transaction}/deny", discountapprovals.Deny).Name("discount-approvals.deny")
 
 	app.Get("/products", products.Index).Name("products.index")
 	app.Post("/products", products.Store).Name("products.store")
