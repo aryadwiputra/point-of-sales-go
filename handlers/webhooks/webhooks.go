@@ -75,6 +75,13 @@ func Midtrans(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 
+		if note.TransactionID != "" {
+			transaction.PaymentReference = &note.TransactionID
+			if err := model.Save(r, &transaction); err != nil {
+				return web.Fail(err)
+			}
+		}
+
 		return web.JSON(map[string]string{"status": "success"})
 	}
 
