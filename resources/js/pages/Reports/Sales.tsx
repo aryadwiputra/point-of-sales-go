@@ -66,7 +66,7 @@ export default function Sales({ transactions, summary, filters, cashiers }: Prop
                             type="date"
                             name="from"
                             defaultValue={filters.from}
-                            className="mt-1 block rounded border p-2 text-sm"
+                            className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm"
                         />
                     </label>
                     <label className="text-xs">
@@ -75,12 +75,12 @@ export default function Sales({ transactions, summary, filters, cashiers }: Prop
                             type="date"
                             name="to"
                             defaultValue={filters.to}
-                            className="mt-1 block rounded border p-2 text-sm"
+                            className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm"
                         />
                     </label>
                     <label className="text-xs">
                         Kasir
-                        <select name="cashier_id" defaultValue={filters.cashier_id} className="mt-1 block rounded border p-2 text-sm">
+                        <select name="cashier_id" defaultValue={filters.cashier_id} className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm">
                             <option value="">Semua</option>
                             {cashiers.map((cashier) => (
                                 <option key={cashier.id} value={cashier.id}>
@@ -96,26 +96,26 @@ export default function Sales({ transactions, summary, filters, cashiers }: Prop
                             name="customer_id"
                             defaultValue={filters.customer_id}
                             placeholder="id"
-                            className="mt-1 block rounded border p-2 text-sm"
+                            className="mt-1 block rounded border dark:border-zinc-700 p-2 text-sm"
                         />
                     </label>
-                    <button type="submit" className="rounded border px-3 py-2 text-sm">
+                    <button type="submit" className="rounded border dark:border-zinc-700 px-3 py-2 text-sm">
                         Filter
                     </button>
                 </form>
 
                 <div className="mt-4 flex gap-6 text-sm">
                     <div>
-                        <span className="text-zinc-500">Transaksi:</span> {summary.transactions}
+                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Transaksi:</span> {summary.transactions}
                     </div>
                     <div>
-                        <span className="text-zinc-500">Total kotor:</span> {rupiah(summary.gross_total)}
+                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Total kotor:</span> {rupiah(summary.gross_total)}
                     </div>
                     <div>
-                        <span className="text-zinc-500">Diskon:</span> {rupiah(summary.discount)}
+                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Diskon:</span> {rupiah(summary.discount)}
                     </div>
                     <div>
-                        <span className="text-zinc-500">Kredit:</span> {rupiah(summary.credit)}
+                        <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Kredit:</span> {rupiah(summary.credit)}
                     </div>
                     <a href="/reports/sales/export" className="underline">
                         Export CSV
@@ -124,7 +124,7 @@ export default function Sales({ transactions, summary, filters, cashiers }: Prop
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Invoice</th>
                             <th className="py-2">Tanggal</th>
                             <th className="py-2">Kasir</th>
@@ -146,7 +146,7 @@ export default function Sales({ transactions, summary, filters, cashiers }: Prop
                         ))}
                         {transactions.length === 0 && (
                             <tr>
-                                <td colSpan={6} className="py-4 text-center text-zinc-500">
+                                <td colSpan={6} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                                     Tidak ada transaksi.
                                 </td>
                             </tr>

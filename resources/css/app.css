@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Class-based dark mode: the .dark class on <html> (toggled by
+   components/ThemeSwitcher) drives every dark: variant. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../js';
 
 @source not '../../storage';

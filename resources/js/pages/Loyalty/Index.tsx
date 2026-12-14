@@ -41,7 +41,7 @@ export default function Loyalty({ settings, tiers }: Props) {
                     {tiers.map((tier) => (
                         <li key={tier.label} className="flex justify-between border-b py-2">
                             <span>{tier.label}</span>
-                            <span className="text-zinc-500">min. Rp {tier.minimum_spent}</span>
+                            <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">min. Rp {tier.minimum_spent}</span>
                         </li>
                     ))}
                 </ul>

@@ -21,7 +21,7 @@ export default function Index({ returns }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Dokumen</th>
                             <th className="py-2">Supplier</th>
                             <th className="py-2">Status</th>
@@ -39,7 +39,7 @@ export default function Index({ returns }: Props) {
                         ))}
                         {returns.length === 0 && (
                             <tr>
-                                <td colSpan={4} className="py-4 text-center text-zinc-500">
+                                <td colSpan={4} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                                     Belum ada retur.
                                 </td>
                             </tr>

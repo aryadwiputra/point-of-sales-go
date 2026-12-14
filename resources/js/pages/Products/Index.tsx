@@ -42,26 +42,26 @@ export default function Index({ products, warehouses, categories }: Props) {
                     }}
                 >
                     <input
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         placeholder="Nama produk"
                         value={form.data.name}
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                     <input
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         placeholder="SKU"
                         value={form.data.sku}
                         onChange={(e) => form.setData('sku', e.target.value)}
                     />
                     <input
                         type="number"
-                        className="w-24 rounded border px-2 py-1 text-sm"
+                        className="w-24 rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         placeholder="Harga"
                         value={form.data.price}
                         onChange={(e) => form.setData('price', Number(e.target.value))}
                     />
                     <select
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         value={form.data.category_id}
                         onChange={(e) => form.setData('category_id', Number(e.target.value))}
                     >
@@ -82,7 +82,7 @@ export default function Index({ products, warehouses, categories }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Nama</th>
                             <th className="py-2">SKU</th>
                             <th className="py-2 text-right">Harga</th>

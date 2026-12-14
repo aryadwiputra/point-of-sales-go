@@ -47,7 +47,7 @@ export default function Show({ transaction, details, tenders }: Props) {
             <Head title={transaction.invoice} />
             <div className="mx-auto max-w-lg p-6">
                 <h1 className="text-xl font-medium">{transaction.invoice}</h1>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                     {transaction.payment_method} · {transaction.payment_status} · {transaction.created_at}
                 </p>
 
@@ -61,13 +61,13 @@ export default function Show({ transaction, details, tenders }: Props) {
                         ))}
                         {transaction.discount > 0 && (
                             <tr>
-                                <td className="py-2 text-zinc-500">Diskon</td>
+                                <td className="py-2 text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Diskon</td>
                                 <td className="py-2 text-right">-{rupiah(transaction.discount)}</td>
                             </tr>
                         )}
                         {transaction.credit_used > 0 && (
                             <tr>
-                                <td className="py-2 text-zinc-500">Kredit pelanggan</td>
+                                <td className="py-2 text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Kredit pelanggan</td>
                                 <td className="py-2 text-right">-{rupiah(transaction.credit_used)}</td>
                             </tr>
                         )}
@@ -78,11 +78,11 @@ export default function Show({ transaction, details, tenders }: Props) {
                         {transaction.cash > 0 && (
                             <>
                                 <tr>
-                                    <td className="py-2 text-zinc-500">Tunai diterima</td>
+                                    <td className="py-2 text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Tunai diterima</td>
                                     <td className="py-2 text-right">{rupiah(transaction.cash)}</td>
                                 </tr>
                                 <tr>
-                                    <td className="py-2 text-zinc-500">Kembalian</td>
+                                    <td className="py-2 text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">Kembalian</td>
                                     <td className="py-2 text-right">{rupiah(transaction.change)}</td>
                                 </tr>
                             </>
@@ -105,7 +105,7 @@ export default function Show({ transaction, details, tenders }: Props) {
                                     bayar
                                 </a>
                             )}
-                            {tender.qr_string && <div className="mt-1 text-xs text-zinc-500">{tender.qr_string}</div>}
+                            {tender.qr_string && <div className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{tender.qr_string}</div>}
                         </li>
                     ))}
                 </ul>

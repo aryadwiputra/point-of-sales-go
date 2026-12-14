@@ -61,12 +61,12 @@ export default function Show({ order, items }: Props) {
             <div className="p-6">
                 <h1 className="text-xl font-medium">
                     Meja {order.dine_table_id}{' '}
-                    <span className="text-sm text-zinc-500">({order.status})</span>
+                    <span className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({order.status})</span>
                 </h1>
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Produk</th>
                             <th className="py-2 text-right">Qty</th>
                             <th className="py-2 text-right">Harga</th>
@@ -103,7 +103,7 @@ export default function Show({ order, items }: Props) {
                         <button
                             type="button"
                             disabled={busy}
-                            className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
+                            className="rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm disabled:opacity-50"
                             onClick={() => send(`/dine/${order.id}/reject`, {})}
                         >
                             Tolak
@@ -132,7 +132,7 @@ export default function Show({ order, items }: Props) {
                 {order.status === 'settled' && order.transaction_id && (
                     <a
                         href={`/transactions/${order.transaction_id}`}
-                        className="mt-4 inline-block rounded-lg border px-3 py-2 text-sm"
+                        className="mt-4 inline-block rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                     >
                         Lihat struk →
                     </a>

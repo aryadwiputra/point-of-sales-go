@@ -42,7 +42,7 @@ export default function Settings({ setting }: Props) {
                     <div>
                         <label className="block text-sm font-medium">Gateway default</label>
                         <select
-                            className="mt-1 w-full rounded border px-2 py-1 text-sm"
+                            className="mt-1 w-full rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                             value={form.data.default_gateway}
                             onChange={(e) => form.setData('default_gateway', e.target.value)}
                         >
@@ -51,7 +51,7 @@ export default function Settings({ setting }: Props) {
                         </select>
                     </div>
 
-                    <fieldset className="rounded border p-3">
+                    <fieldset className="rounded border dark:border-zinc-700 p-3">
                         <legend className="px-1 text-sm font-medium">Midtrans (Snap)</legend>
                         <label className="mt-2 flex items-center gap-2 text-sm">
                             <input
@@ -62,7 +62,7 @@ export default function Settings({ setting }: Props) {
                             Aktifkan
                         </label>
                         <input
-                            className="mt-2 w-full rounded border px-2 py-1 text-sm"
+                            className="mt-2 w-full rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                             placeholder="Server key"
                             value={form.data.midtrans_server_key}
                             onChange={(e) => form.setData('midtrans_server_key', e.target.value)}
@@ -77,7 +77,7 @@ export default function Settings({ setting }: Props) {
                         </label>
                     </fieldset>
 
-                    <fieldset className="rounded border p-3">
+                    <fieldset className="rounded border dark:border-zinc-700 p-3">
                         <legend className="px-1 text-sm font-medium">Xendit</legend>
                         <label className="mt-2 flex items-center gap-2 text-sm">
                             <input
@@ -88,7 +88,7 @@ export default function Settings({ setting }: Props) {
                             Aktifkan
                         </label>
                         <input
-                            className="mt-2 w-full rounded border px-2 py-1 text-sm"
+                            className="mt-2 w-full rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                             placeholder="Secret key"
                             value={form.data.xendit_secret_key}
                             onChange={(e) => form.setData('xendit_secret_key', e.target.value)}

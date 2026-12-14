@@ -27,7 +27,7 @@ export default function Register() {
                         </label>
                         <input
                             id="tenant_name"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.tenant_name}
                             onChange={(e) => setData('tenant_name', e.target.value)}
                         />
@@ -40,7 +40,7 @@ export default function Register() {
                         </label>
                         <input
                             id="name"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.name}
                             onChange={(e) => setData('name', e.target.value)}
                         />
@@ -54,7 +54,7 @@ export default function Register() {
                         <input
                             id="email"
                             type="email"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                         />
@@ -68,7 +68,7 @@ export default function Register() {
                         <input
                             id="password"
                             type="password"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                         />

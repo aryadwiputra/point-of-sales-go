@@ -22,7 +22,7 @@ export default function Index({ logs }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Waktu</th>
                             <th className="py-2">Oleh</th>
                             <th className="py-2">Event</th>
@@ -42,7 +42,7 @@ export default function Index({ logs }: Props) {
                         ))}
                         {logs.length === 0 && (
                             <tr>
-                                <td colSpan={5} className="py-4 text-center text-zinc-500">
+                                <td colSpan={5} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                                     Belum ada aktivitas.
                                 </td>
                             </tr>

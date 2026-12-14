@@ -29,7 +29,7 @@ export default function Show({ payable, payments }: Props) {
             <Head title={payable.document_number} />
             <div className="mx-auto max-w-lg p-6">
                 <h1 className="text-xl font-medium">{payable.document_number}</h1>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                     {payable.status} · jatuh tempo {payable.due_date ?? '-'}
                 </p>
 
@@ -50,7 +50,7 @@ export default function Show({ payable, payments }: Props) {
                     {payments.map((payment) => (
                         <li key={payment.id} className="flex justify-between border-b py-2">
                             <span>{rupiah(payment.amount)}</span>
-                            <span className="text-zinc-500">{payment.paid_at ?? '-'}</span>
+                            <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{payment.paid_at ?? '-'}</span>
                         </li>
                     ))}
                 </ul>

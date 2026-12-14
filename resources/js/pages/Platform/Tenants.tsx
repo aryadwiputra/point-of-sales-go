@@ -23,14 +23,14 @@ function MemberForm({ tenant }: { tenant: Tenant }) {
             <input
                 type="email"
                 placeholder="email"
-                className="rounded border px-2 py-1 text-sm"
+                className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                 value={form.data.email}
                 onChange={(event) => form.setData('email', event.target.value)}
             />
             <button
                 type="submit"
                 disabled={form.processing || !form.data.email}
-                className="rounded border px-2 py-1 text-sm disabled:opacity-50"
+                className="rounded border dark:border-zinc-700 px-2 py-1 text-sm disabled:opacity-50"
             >
                 Tambah member
             </button>

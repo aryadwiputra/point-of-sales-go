@@ -29,15 +29,15 @@ export default function Show({ transfer, items }: Props) {
             <div className="p-6">
                 <h1 className="text-xl font-medium">
                     {transfer.document_number}{' '}
-                    <span className="text-sm text-zinc-500">({transfer.status})</span>
+                    <span className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({transfer.status})</span>
                 </h1>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                     Gudang {transfer.source_warehouse_id} → {transfer.destination_warehouse_id}
                 </p>
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Produk</th>
                             <th className="py-2 text-right">Qty</th>
                         </tr>
@@ -74,7 +74,7 @@ export default function Show({ transfer, items }: Props) {
                     {(transfer.status === 'draft' || transfer.status === 'in_transit') && (
                         <button
                             type="button"
-                            className="rounded-lg border px-3 py-2 text-sm"
+                            className="rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             onClick={() => act(`/stock-transfers/${transfer.id}/cancel`)}
                         >
                             Batalkan

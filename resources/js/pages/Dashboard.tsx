@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import LocaleSwitcher from '../components/LocaleSwitcher';
+import ThemeSwitcher from '../components/ThemeSwitcher';
 
 interface Tenant {
     id: number;
@@ -29,9 +30,12 @@ export default function Dashboard({ tenant, user, memberships }: Props) {
             <div className="p-6">
                 <div className="flex items-center justify-between">
                     <h1 className="text-xl font-medium">{t('dashboard.title')}</h1>
-                    <LocaleSwitcher />
+                    <div className="flex gap-1">
+                        <ThemeSwitcher />
+                        <LocaleSwitcher />
+                    </div>
                 </div>
-                <p className="mt-2 text-sm text-zinc-500">
+                <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                     {tenant.name} · {user.name}
                 </p>
 
@@ -43,7 +47,7 @@ export default function Dashboard({ tenant, user, memberships }: Props) {
                                 <li key={m.tenant_id}>
                                     <Link
                                         href={`/switch-tenant/${m.tenant_id}`}
-                                        className="text-sm text-zinc-700 underline hover:text-zinc-900"
+                                        className="text-sm text-zinc-700 dark:text-zinc-200 underline hover:text-zinc-900 dark:hover:text-zinc-100 dark:text-zinc-100"
                                     >
                                         {m.tenant!.name}
                                     </Link>

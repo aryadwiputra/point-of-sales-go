@@ -38,13 +38,13 @@ export default function Index({ groups }: Props) {
                     }}
                 >
                     <input
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         placeholder="Nama grup (cth: Ukuran)"
                         value={group.data.name}
                         onChange={(e) => group.setData('name', e.target.value)}
                     />
                     <select
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         value={group.data.selection_type}
                         onChange={(e) => group.setData('selection_type', e.target.value)}
                     >
@@ -58,16 +58,16 @@ export default function Index({ groups }: Props) {
 
                 <div className="mt-4 space-y-4">
                     {groups.map((g) => (
-                        <div key={g.id} className="rounded-lg border p-4">
+                        <div key={g.id} className="rounded-lg border dark:border-zinc-700 p-4">
                             <h2 className="text-sm font-medium">
-                                {g.name} <span className="text-xs text-zinc-500">({g.selection_type})</span>
+                                {g.name} <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">({g.selection_type})</span>
                             </h2>
                             <ul className="mt-2 space-y-1 text-sm">
                                 {g.modifiers.map((modifier) => (
                                     <li key={modifier.id} className="flex justify-between">
                                         <span>
                                             {modifier.name}
-                                            {modifier.is_default && <span className="text-xs text-zinc-500"> (default)</span>}
+                                            {modifier.is_default && <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500"> (default)</span>}
                                         </span>
                                         <span>{modifier.price_delta >= 0 ? '+' : ''}{modifier.price_delta}</span>
                                     </li>
@@ -83,19 +83,19 @@ export default function Index({ groups }: Props) {
                                 }}
                             >
                                 <input
-                                    className="rounded border px-2 py-1 text-sm"
+                                    className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                                     placeholder="Nama opsi"
                                     value={option.data.name}
                                     onChange={(e) => option.setData('name', e.target.value)}
                                 />
                                 <input
                                     type="number"
-                                    className="w-24 rounded border px-2 py-1 text-sm"
+                                    className="w-24 rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                                     placeholder="Delta"
                                     value={option.data.price_delta}
                                     onChange={(e) => option.setData('price_delta', Number(e.target.value))}
                                 />
-                                <button type="submit" className="rounded border px-2 py-1 text-sm">
+                                <button type="submit" className="rounded border dark:border-zinc-700 px-2 py-1 text-sm">
                                     Tambah opsi
                                 </button>
                             </form>

@@ -30,7 +30,7 @@ export default function Show({ receivable, payments }: Props) {
             <Head title={receivable.invoice} />
             <div className="mx-auto max-w-lg p-6">
                 <h1 className="text-xl font-medium">{receivable.invoice}</h1>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                     {receivable.status} · jatuh tempo {receivable.due_date ?? '-'}
                 </p>
 
@@ -54,7 +54,7 @@ export default function Show({ receivable, payments }: Props) {
                             <span>
                                 {rupiah(payment.amount)} · {payment.approval_status}
                             </span>
-                            <span className="text-zinc-500">{payment.paid_at ?? '-'}</span>
+                            <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{payment.paid_at ?? '-'}</span>
                         </li>
                     ))}
                 </ul>

@@ -24,7 +24,7 @@ export default function Index({ credits }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Pelanggan</th>
                             <th className="py-2">Nominal</th>
                             <th className="py-2">Saldo</th>
@@ -42,7 +42,7 @@ export default function Index({ credits }: Props) {
                         ))}
                         {credits.length === 0 && (
                             <tr>
-                                <td colSpan={4} className="py-4 text-center text-zinc-500">
+                                <td colSpan={4} className="py-4 text-center text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                                     Belum ada kredit.
                                 </td>
                             </tr>

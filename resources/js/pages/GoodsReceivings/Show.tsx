@@ -26,13 +26,13 @@ export default function Show({ receiving, items }: Props) {
             <Head title={receiving.document_number} />
             <div className="p-6">
                 <h1 className="text-xl font-medium">{receiving.document_number}</h1>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                     PO {receiving.purchase_order_id} · diterima {receiving.received_at ?? '-'}
                 </p>
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Produk</th>
                             <th className="py-2 text-right">Qty diterima</th>
                             <th className="py-2">Catatan</th>

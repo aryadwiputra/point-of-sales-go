@@ -25,7 +25,7 @@ export default function Index({ members }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Nama</th>
                             <th className="py-2">Kode</th>
                             <th className="py-2">Tier</th>

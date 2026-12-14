@@ -8,21 +8,21 @@ export default function ConfirmPassword() {
             <Head title="Konfirmasi Password" />
             <div className="flex min-h-screen items-center justify-center p-6">
                 <form
-                    className="w-full max-w-sm space-y-4 rounded-lg border p-6"
+                    className="w-full max-w-sm space-y-4 rounded-lg border dark:border-zinc-700 p-6"
                     onSubmit={(event) => {
                         event.preventDefault();
                         post('/confirm-password');
                     }}
                 >
                     <h1 className="text-lg font-medium">Konfirmasi Password</h1>
-                    <p className="text-sm text-zinc-500">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                         Aksi sensitif memerlukan konfirmasi password ulang.
                     </p>
 
                     <input
                         type="password"
                         placeholder="password"
-                        className="w-full rounded border p-2 text-sm"
+                        className="w-full rounded border dark:border-zinc-700 p-2 text-sm"
                         value={data.password}
                         onChange={(event) => setData('password', event.target.value)}
                     />

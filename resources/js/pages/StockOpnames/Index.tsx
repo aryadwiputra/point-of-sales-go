@@ -35,7 +35,7 @@ export default function Index({ opnames, warehouses }: Props) {
                     }}
                 >
                     <select
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         value={form.data.warehouse_id}
                         onChange={(e) => form.setData('warehouse_id', Number(e.target.value))}
                     >
@@ -56,7 +56,7 @@ export default function Index({ opnames, warehouses }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Kode</th>
                             <th className="py-2">Status</th>
                             <th className="py-2">Gudang</th>

@@ -179,23 +179,23 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                     key={product.id}
                                     type="button"
                                     disabled={!shift}
-                                    className="rounded-lg border p-3 text-left disabled:opacity-50"
+                                    className="rounded-lg border dark:border-zinc-700 p-3 text-left disabled:opacity-50"
                                     onClick={() => openPicker(product)}
                                 >
                                     <div className="text-sm font-medium">{product.name}</div>
-                                    <div className="text-xs text-zinc-500">{rupiah(product.price)}</div>
-                                    {hasGroups && <div className="mt-1 text-xs text-zinc-400">{t('pos.options_available')}</div>}
+                                    <div className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{rupiah(product.price)}</div>
+                                    {hasGroups && <div className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">{t('pos.options_available')}</div>}
                                 </button>
                             );
                         })}
                     </div>
                 </div>
 
-                <div className="rounded-lg border p-4">
+                <div className="rounded-lg border dark:border-zinc-700 p-4">
                     <div className="flex items-center justify-between">
                         <h2 className="text-sm font-medium">{t('pos.cart')}</h2>
                         {pendingCount > 0 && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                            <span className="rounded-full bg-amber-100 dark:bg-amber-900 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-200">
                                 {t('pos.pending_sync', { count: pendingCount })}
                             </span>
                         )}
@@ -206,14 +206,14 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 <span className="flex-1">
                                     #{line.product_id} × {line.qty}
                                     {line.modifiers?.length > 0 && (
-                                        <span className="ml-1 text-xs text-zinc-500">
+                                        <span className="ml-1 text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                                             ({line.modifiers.map((modifier) => modifier.name).join(', ')})
                                         </span>
                                     )}
                                 </span>
                                 <input
                                     type="number"
-                                    className="w-16 rounded border px-1 text-right"
+                                    className="w-16 rounded border dark:border-zinc-700 px-1 text-right"
                                     defaultValue={line.qty}
                                     onBlur={(event) => {
                                         const qty = Number(event.target.value);
@@ -227,7 +227,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 <span className="w-24 text-right">{rupiah(line.qty * line.price)}</span>
                             </li>
                         ))}
-                        {carts.length === 0 && <li className="text-sm text-zinc-500">{t('pos.empty_cart')}</li>}
+                        {carts.length === 0 && <li className="text-sm text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.empty_cart')}</li>}
                     </ul>
 
                     <div className="mt-4 space-y-2 border-t pt-3 text-sm">
@@ -237,9 +237,9 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                         </div>
 
                         <label className="block">
-                            <span className="text-xs text-zinc-500">{t('pos.payment_method')}</span>
+                            <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.payment_method')}</span>
                             <select
-                                className="mt-1 w-full rounded border p-2"
+                                className="mt-1 w-full rounded border dark:border-zinc-700 p-2"
                                 value={checkout.data.payment_method}
                                 onChange={(event) => checkout.setData('payment_method', event.target.value)}
                             >
@@ -253,10 +253,10 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
                         {checkout.data.payment_method === 'cash' && (
                             <label className="block">
-                                <span className="text-xs text-zinc-500">{t('pos.cash_received')}</span>
+                                <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.cash_received')}</span>
                                 <input
                                     type="number"
-                                    className="mt-1 w-full rounded border p-2"
+                                    className="mt-1 w-full rounded border dark:border-zinc-700 p-2"
                                     value={checkout.data.tendered}
                                     onChange={(event) => checkout.setData('tendered', Number(event.target.value))}
                                 />
@@ -265,9 +265,9 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
                         {customers.length > 0 && (
                             <label className="block">
-                                <span className="text-xs text-zinc-500">{t('pos.customer_optional')}</span>
+                                <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{t('pos.customer_optional')}</span>
                                 <select
-                                    className="mt-1 w-full rounded border p-2"
+                                    className="mt-1 w-full rounded border dark:border-zinc-700 p-2"
                                     value={checkout.data.customer_id ?? ''}
                                     onChange={(event) =>
                                         checkout.setData('customer_id', event.target.value ? Number(event.target.value) : null)
@@ -317,20 +317,20 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
             {pickerProduct !== null && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black/30 p-4">
-                    <div className="w-full max-w-md rounded-lg border bg-white p-4">
+                    <div className="w-full max-w-md rounded-lg border dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
                         <div className="flex items-center justify-between">
                             <h3 className="text-sm font-medium">
                                 {pickerProductData?.name}
-                                <span className="ml-1 text-xs text-zinc-500">{rupiah(pickerProductData?.price ?? 0)}</span>
+                                <span className="ml-1 text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{rupiah(pickerProductData?.price ?? 0)}</span>
                             </h3>
-                            <button type="button" className="text-xs text-zinc-500" onClick={() => setPickerProduct(null)}>
+                            <button type="button" className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500" onClick={() => setPickerProduct(null)}>
                                 {t('pos.close')}
                             </button>
                         </div>
 
                         {pickerGroups.map((group) => (
                             <div key={group.id} className="mt-3">
-                                <div className="text-xs font-medium text-zinc-600">
+                                <div className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
                                     {group.name}
                                     {group.max_select > 1 ? t('pos.choose_max', { max: group.max_select }) : ''}
                                 </div>
@@ -344,7 +344,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                                 <button
                                                     key={option.id}
                                                     type="button"
-                                                    className={`rounded border px-2 py-1 text-xs ${active ? 'border-zinc-900 bg-zinc-900 text-white' : ''}`}
+                                                    className={`rounded border dark:border-zinc-700 px-2 py-1 text-xs ${active ? 'border-zinc-900 bg-zinc-900 text-white' : ''}`}
                                                     onClick={() => toggleOption(group, option)}
                                                 >
                                                     {option.name}
@@ -357,7 +357,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                         ))}
 
                         <div className="mt-4 flex items-center justify-between border-t pt-3">
-                            <span className="text-xs text-zinc-500">
+                            <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                                 {picked.length > 0 ? t('pos.selected', { count: picked.length }) : t('pos.no_options')}
                                 {pickerDelta !== 0 && ` (+${rupiah(pickerDelta)})`}
                             </span>

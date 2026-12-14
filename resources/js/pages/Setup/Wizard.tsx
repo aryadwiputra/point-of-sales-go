@@ -27,7 +27,7 @@ export default function Wizard() {
                         </label>
                         <input
                             id="tenant_name"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.tenant_name}
                             onChange={(e) => setData('tenant_name', e.target.value)}
                         />
@@ -40,7 +40,7 @@ export default function Wizard() {
                         </label>
                         <input
                             id="user_name"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.user_name}
                             onChange={(e) => setData('user_name', e.target.value)}
                         />
@@ -54,7 +54,7 @@ export default function Wizard() {
                         <input
                             id="user_email"
                             type="email"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.user_email}
                             onChange={(e) => setData('user_email', e.target.value)}
                         />
@@ -68,7 +68,7 @@ export default function Wizard() {
                         <input
                             id="password"
                             type="password"
-                            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                            className="mt-1 w-full rounded-lg border dark:border-zinc-700 px-3 py-2 text-sm"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                         />

@@ -27,13 +27,13 @@ export default function Index({ customers }: Props) {
                     }}
                 >
                     <input
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         placeholder="Nama pelanggan"
                         value={form.data.name}
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                     <input
-                        className="rounded border px-2 py-1 text-sm"
+                        className="rounded border dark:border-zinc-700 px-2 py-1 text-sm"
                         placeholder="No. telp"
                         value={form.data.no_telp}
                         onChange={(e) => form.setData('no_telp', e.target.value)}
@@ -45,7 +45,7 @@ export default function Index({ customers }: Props) {
 
                 <table className="mt-4 w-full text-sm">
                     <thead>
-                        <tr className="border-b text-left text-zinc-500">
+                        <tr className="border-b text-left text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">
                             <th className="py-2">Nama</th>
                             <th className="py-2">No. telp</th>
                         </tr>

@@ -39,10 +39,10 @@ export default function Board({ tickets }: Props) {
 
                 <div className="mt-4 grid grid-cols-2 gap-4">
                     {tickets.map((ticket) => (
-                        <div key={ticket.id} className="rounded-lg border p-4">
+                        <div key={ticket.id} className="rounded-lg border dark:border-zinc-700 p-4">
                             <div className="flex justify-between text-sm">
                                 <span className="font-medium">#{ticket.id}</span>
-                                <span className="text-zinc-500">{ticket.status}</span>
+                                <span className="text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{ticket.status}</span>
                             </div>
 
                             <ul className="mt-2 space-y-2">
@@ -51,18 +51,18 @@ export default function Board({ tickets }: Props) {
                                         <div>
                                             <div>{item.product_name} × {item.qty}</div>
                                             {item.modifiers_text && (
-                                                <div className="text-xs text-zinc-500">{item.modifiers_text}</div>
+                                                <div className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{item.modifiers_text}</div>
                                             )}
                                             {item.note && (
-                                                <div className="text-xs text-zinc-500">{item.note}</div>
+                                                <div className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{item.note}</div>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-1">
-                                            <span className="text-xs text-zinc-500">{item.status}</span>
+                                            <span className="text-xs text-zinc-500 dark:text-zinc-400 dark:text-zinc-500">{item.status}</span>
                                             {nextStatus[item.status] && (
                                                 <button
                                                     type="button"
-                                                    className="rounded border px-2 py-1 text-xs"
+                                                    className="rounded border dark:border-zinc-700 px-2 py-1 text-xs"
                                                     onClick={() => {
                                                         setStatus.setData('item_id', item.id);
                                                         setStatus.setData('status', nextStatus[item.status]);
@@ -86,7 +86,7 @@ export default function Board({ tickets }: Props) {
                                 >
                                     <button
                                         type="submit"
-                                        className="rounded border px-2 py-1 text-xs"
+                                        className="rounded border dark:border-zinc-700 px-2 py-1 text-xs"
                                         onClick={() => {
                                             const form = document.createElement('form');
                                             form.method = 'post';
