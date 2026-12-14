@@ -7,6 +7,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
+	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
 	"app/database/factories"
@@ -41,11 +42,16 @@ func platform(ctx context.Context) error {
 		return nil // already seeded
 	}
 
+	platformPassword, err := hash.Make(ctx, "password")
+	if err != nil {
+		return err
+	}
+
 	platformAdmin := models.User{
 		Name:     "Platform Admin",
 		Email:    "platform@example.com",
 		Role:     "platform",
-		Password: "password",
+		Password: platformPassword,
 	}
 	if err := model.Create(ctx, &platformAdmin); err != nil {
 		return err
@@ -101,12 +107,17 @@ func seedTenantPosData(ctx context.Context, tenantID int64) error {
 		return err
 	}
 
+	cashierPassword, err := hash.Make(ctx, "password")
+	if err != nil {
+		return err
+	}
+
 	cashier := models.User{
 		TenantID: &tenantID,
 		Name:     "Cashier Demo",
 		Email:    "cashier" + strconv.FormatInt(tenantID, 10) + "@example.com",
 		Role:     "cashier",
-		Password: "password",
+		Password: cashierPassword,
 	}
 	if err := model.Create(ctx, &cashier); err != nil {
 		return err

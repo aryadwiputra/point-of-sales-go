@@ -29,7 +29,7 @@ func Index(r *web.Request) *web.Response {
 	members, err := model.Query[models.Customer]().
 		WhereEq("tenant_id", tenant.ID).
 		WhereEq("is_loyalty_member", true).
-		OrderBy("loyalty_points desc").
+		OrderByDesc("loyalty_points").
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
