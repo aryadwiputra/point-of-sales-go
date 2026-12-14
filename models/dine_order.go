@@ -8,6 +8,8 @@ type DineOrder struct {
 	ID               int64      `json:"id"`
 	TenantID         int64      `json:"tenant_id"`
 	DineTableID      int64      `json:"dine_table_id"`
+	DineSessionID    *int64     `json:"dine_session_id"`
+	DineBillID       *int64     `json:"dine_bill_id"`
 	CustomerID       *int64     `json:"customer_id"`
 	AccessToken      string     `json:"access_token"`
 	Status           string     `json:"status" db:",default"`
@@ -26,6 +28,8 @@ type DineOrder struct {
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
 
-	Table *DiningTable    `json:"table,omitzero" model:"belongs_to"`
-	Items []DineOrderItem `json:"items,omitzero" model:"has_many"`
+	Table   *DiningTable    `json:"table,omitzero" model:"belongs_to"`
+	Bill    *DineBill       `json:"bill,omitzero" model:"belongs_to"`
+	Session *DineSession    `json:"session,omitzero" model:"belongs_to"`
+	Items   []DineOrderItem `json:"items,omitzero" model:"has_many"`
 }

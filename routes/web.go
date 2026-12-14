@@ -148,6 +148,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	stepUp.Post("/credits", credits.Issue).Name("credits.issue")
 
 	app.Get("/dine", dine.Index).Name("dine.index")
+	app.Post("/dine/bills/{bill}/settle", dine.SettleBill).Name("dine.bill.settle")
+	app.Post("/dine/sessions/{session}/close", dine.CloseSession).Name("dine.session.close")
 	app.Get("/dine/{table}", dine.Show).Name("dine.show")
 	app.Post("/dine/{table}/order", dine.Store).Name("dine.order")
 	app.Post("/dine/{order}/accept", dine.Accept).Name("dine.accept")

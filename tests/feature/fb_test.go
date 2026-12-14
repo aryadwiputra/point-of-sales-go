@@ -319,3 +319,198 @@ func TestDineOrderSettlement(t *testing.T) {
 		t.Errorf("expected 1 detail with qty 3, got %v", details)
 	}
 }
+
+func TestDineBillSettlement(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Dine Bill Admin"},
+		"email":       {"dine-bill@example.com"},
+		"tenant_name": {"Dine Bill"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Dine Bill").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Nasi Goreng", Price: 12000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	table := models.DiningTable{
+		TenantID: tenant.ID,
+		Name:     "M1",
+		Token:    "token-bill-m1",
+		Capacity: 4,
+		IsActive: true,
+	}
+	if err := model.Create(client.Context(), &table); err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "dine-bill@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Two orders on the same table land in one open bill.
+	first, err := actions.SubmitDineOrder(client.Context(), actions.DineOrderInput{
+		TenantID: tenant.ID, DineTableID: table.ID, CashierID: admin.ID,
+		Items: []actions.DineOrderItemInput{{ProductID: product.ID, Qty: 2}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	second, err := actions.SubmitDineOrder(client.Context(), actions.DineOrderInput{
+		TenantID: tenant.ID, DineTableID: table.ID, CashierID: admin.ID,
+		Items: []actions.DineOrderItemInput{{ProductID: product.ID, Qty: 1}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if first.DineBillID == nil || second.DineBillID == nil || *first.DineBillID != *second.DineBillID {
+		t.Fatalf("expected both orders on the same bill, got %v and %v", first.DineBillID, second.DineBillID)
+	}
+
+	if err := actions.AcceptDineOrder(client.Context(), first.ID, admin.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := actions.AcceptDineOrder(client.Context(), second.ID, admin.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	now := date.Now(client.Context())
+	shift := models.CashierShift{
+		TenantID: tenant.ID, UserID: admin.ID, WarehouseID: &warehouse.ID,
+		OpenedBy: &admin.ID, OpenedAt: &now, Status: "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	billID := *first.DineBillID
+	transaction, err := actions.SettleDineBill(client.Context(), actions.SettleDineBillInput{
+		BillID: billID, CashierID: admin.ID, PaymentMethod: "cash", Tendered: 40000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 3 items x 12000 = 36000, PPN 11% exclusive = 3960.
+	if transaction.GrandTotal != 39960 {
+		t.Errorf("expected grand total 39960, got %d", transaction.GrandTotal)
+	}
+	if transaction.Change != 40 {
+		t.Errorf("expected change 40, got %d", transaction.Change)
+	}
+
+	details, err := model.Query[models.TransactionDetail]().
+		WhereEq("transaction_id", transaction.ID).
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(details) != 2 {
+		t.Fatalf("expected 2 details (both orders), got %d", len(details))
+	}
+
+	bill, err := model.Find[models.DineBill](client.Context(), billID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bill.Status != "settled" || bill.GrandTotal != transaction.GrandTotal {
+		t.Errorf("expected settled bill with grand total %d, got %s/%d", transaction.GrandTotal, bill.Status, bill.GrandTotal)
+	}
+
+	// The session stays open for the next bill.
+	session, err := model.Find[models.DineSession](client.Context(), bill.DineSessionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if session.Status != "open" {
+		t.Errorf("expected open session, got %s", session.Status)
+	}
+
+	// Settling again is idempotent.
+	again, err := actions.SettleDineBill(client.Context(), actions.SettleDineBillInput{
+		BillID: billID, CashierID: admin.ID, PaymentMethod: "cash", Tendered: 40000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.ID != transaction.ID {
+		t.Errorf("expected idempotent settle to return the same transaction, got %d vs %d", again.ID, transaction.ID)
+	}
+}
+
+func TestDineSessionClose(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Dine Close Admin"},
+		"email":       {"dine-close@example.com"},
+		"tenant_name": {"Dine Close"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Dine Close").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	table := models.DiningTable{
+		TenantID: tenant.ID, Name: "M1", Token: "token-close-m1", Capacity: 4, IsActive: true,
+	}
+	if err := model.Create(client.Context(), &table); err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "dine-close@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	session, err := actions.OpenDineSession(client.Context(), actions.OpenDineSessionInput{
+		TenantID: tenant.ID, DineTableID: table.ID, OpenedBy: admin.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Reopening returns the same session.
+	reused, err := actions.OpenDineSession(client.Context(), actions.OpenDineSessionInput{
+		TenantID: tenant.ID, DineTableID: table.ID, OpenedBy: admin.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reused.ID != session.ID {
+		t.Fatalf("expected reused session %d, got %d", session.ID, reused.ID)
+	}
+
+	if err := actions.CloseDineSession(client.Context(), session.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	closed, err := model.Find[models.DineSession](client.Context(), session.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if closed.Status != "closed" || closed.ClosedAt == nil {
+		t.Errorf("expected closed session, got %s", closed.Status)
+	}
+
+	if err := actions.CloseDineSession(client.Context(), session.ID); err == nil {
+		t.Error("expected error closing an already closed session")
+	}
+}

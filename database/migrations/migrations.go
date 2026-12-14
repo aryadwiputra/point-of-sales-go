@@ -30,4 +30,5 @@ var All = []db.Migration{
 	{Name: "0001_15_00_000000_create_sales_return_tables", Run: createSalesReturnTables},
 	{Name: "0001_16_00_000000_create_tax_columns", Run: createTaxColumns},
 	{Name: "0001_17_00_000000_add_discount_approval_to_transactions", Run: addDiscountApprovalToTransactions},
+	{Name: "0001_18_00_000000_create_dine_session_bill_tables", Run: createDineSessionBillTables},
 }

@@ -7,6 +7,7 @@ type DineOrderItem struct {
 	ID          int64      `json:"id"`
 	TenantID    int64      `json:"tenant_id"`
 	DineOrderID int64      `json:"dine_order_id"`
+	DineBillID  *int64     `json:"dine_bill_id"`
 	ProductID   int64      `json:"product_id"`
 	Qty         int        `json:"qty" db:",default"`
 	Price       int64      `json:"price" db:",default"`

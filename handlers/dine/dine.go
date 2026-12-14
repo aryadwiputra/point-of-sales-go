@@ -61,9 +61,16 @@ func Store(r *web.Request) *web.Response {
 
 	tenant, _ := tenants.Tenant(r)
 
+	user := models.CurrentUser(r)
+	cashierID := int64(0)
+	if user != nil {
+		cashierID = user.ID
+	}
+
 	order, err := actions.SubmitDineOrder(r, actions.DineOrderInput{
 		TenantID:    tenant.ID,
 		DineTableID: table.ID,
+		CashierID:   cashierID,
 		Notes:       form.Note,
 		Items:       toItems(form.Items),
 	})
@@ -172,4 +179,65 @@ type SettleForm struct {
 	PaymentMethod string  `json:"payment_method"`
 	Tendered      int64   `json:"tendered"`
 	Note          *string `json:"note"`
+}
+
+// SettleBill settles one dine bill: every accepted order on the bill becomes
+// one transaction.
+func SettleBill(r *web.Request) *web.Response {
+	form, err := r.Validate[SettleBillForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	bill, err := model.FromRoute[models.DineBill](r, "bill")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.ProcessDineOrders()); err != nil {
+		return web.Fail(err)
+	}
+
+	user := models.CurrentUser(r)
+
+	transaction, err := actions.SettleDineBill(r, actions.SettleDineBillInput{
+		BillID:         bill.ID,
+		CashierID:      user.ID,
+		CustomerID:     form.CustomerID,
+		PaymentMethod:  form.PaymentMethod,
+		Tendered:       form.Tendered,
+		ManualDiscount: form.ManualDiscount,
+		Note:           form.Note,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("transactions.show", "transaction", transaction.ID)
+}
+
+type SettleBillForm struct {
+	CustomerID     *int64  `json:"customer_id"`
+	PaymentMethod  string  `json:"payment_method"`
+	Tendered       int64   `json:"tendered"`
+	ManualDiscount int64   `json:"manual_discount"`
+	Note           *string `json:"note"`
+}
+
+// CloseDineSession closes an open dine session.
+func CloseSession(r *web.Request) *web.Response {
+	session, err := model.FromRoute[models.DineSession](r, "session")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.ProcessDineOrders()); err != nil {
+		return web.Fail(err)
+	}
+
+	if err := actions.CloseDineSession(r, session.ID); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Back()
 }

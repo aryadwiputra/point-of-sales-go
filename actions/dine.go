@@ -61,7 +61,11 @@ func SubmitDineOrder(ctx context.Context, in DineOrderInput) (*models.DineOrder,
 		order.Subtotal = subtotal
 		order.ItemCount = itemCount
 
-		return model.Save(ctx, order)
+		if err := model.Save(ctx, order); err != nil {
+			return err
+		}
+
+		return LinkOrderToBill(ctx, order, in.CashierID)
 	})
 	if err != nil {
 		return nil, err
@@ -74,6 +78,7 @@ func SubmitDineOrder(ctx context.Context, in DineOrderInput) (*models.DineOrder,
 type DineOrderInput struct {
 	TenantID    int64
 	DineTableID int64
+	CashierID   int64
 	Notes       *string
 	Items       []DineOrderItemInput
 }
