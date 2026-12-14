@@ -1,0 +1,204 @@
+package feature_test
+
+import (
+	"net/url"
+	"testing"
+
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+
+	"app/actions"
+	"app/models"
+	"app/tests"
+)
+
+// TestSupplierReturnReducesStockAndPayable returns goods: stock decrements,
+// the return document records, and the payable total is offset.
+func TestSupplierReturnReducesStockAndPayable(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Return Admin"},
+		"email":       {"return1@example.com"},
+		"tenant_name": {"Return Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Return Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	supplier := models.Supplier{TenantID: tenant.ID, Name: "PT Return"}
+	if err := model.Create(client.Context(), &supplier); err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Beras 5kg", Price: 60000, Cost: 48000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	order, err := actions.CreatePurchaseOrder(client.Context(), actions.PurchaseOrderInput{
+		TenantID:    tenant.ID,
+		SupplierID:  &supplier.ID,
+		WarehouseID: &warehouse.ID,
+		Items: []actions.PurchaseOrderItemInput{
+			{ProductID: product.ID, QtyOrdered: 5, UnitPrice: 48000},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := actions.PlacePurchaseOrder(client.Context(), order.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	orderItem, err := model.Query[models.PurchaseOrderItem]().
+		WhereEq("purchase_order_id", order.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Receive 5 units to create a payable and stock.
+	if _, err := actions.ReceiveGoods(client.Context(), actions.ReceiveInput{
+		PurchaseOrderID: order.ID,
+		Items: []actions.ReceiveItemInput{
+			{PurchaseOrderItemID: orderItem.ID, QtyReceived: 5},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if stock := stockFor(t, client, product.ID, warehouse.ID); stock != 5 {
+		t.Fatalf("expected stock 5 after receiving, got %d", stock)
+	}
+
+	payable, err := model.Query[models.Payable]().
+		WhereEq("purchase_order_id", order.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Return 2 of the 5.
+	doc, err := actions.ReturnGoods(client.Context(), actions.ReturnInput{
+		TenantID:   tenant.ID,
+		SupplierID: &supplier.ID,
+		SupplierReturnLines: []actions.SupplierReturnLine{
+			{ProductID: product.ID, Qty: 2, UnitPrice: 48000},
+		},
+		WarehouseID: warehouse.ID,
+		PayableID:   &payable.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if doc.Status != "returned" {
+		t.Fatalf("expected status returned, got %s", doc.Status)
+	}
+	if doc.DocumentNumber == "" {
+		t.Fatal("expected a document number")
+	}
+
+	if stock := stockFor(t, client, product.ID, warehouse.ID); stock != 3 {
+		t.Fatalf("expected stock 3 after return, got %d", stock)
+	}
+
+	// Re-read: ReturnGoods offset the payable inside its transaction.
+	payable, err = model.Find[models.Payable](client.Context(), payable.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if payable.Total != 240000-2*48000 {
+		t.Fatalf("expected payable total %d, got %d", 240000-2*48000, payable.Total)
+	}
+
+	items, err := model.Query[models.SupplierReturnItem]().
+		WhereEq("supplier_return_id", doc.ID).
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Qty != 2 || items[0].Subtotal != 96000 {
+		t.Fatalf("unexpected return items: %v", items)
+	}
+}
+
+// TestCustomerCreditIssueAndRedeem checks store credit issue + draw-down.
+func TestCustomerCreditIssueAndRedeem(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Credit Admin"},
+		"email":       {"credit1@example.com"},
+		"tenant_name": {"Credit Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Credit Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	customer := models.Customer{TenantID: tenant.ID, Name: "Ibu Siti"}
+	if err := model.Create(client.Context(), &customer); err != nil {
+		t.Fatal(err)
+	}
+
+	credit, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 50000, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if credit.Amount != 50000 || credit.Balance != 50000 {
+		t.Fatalf("expected credit 50000/50000, got %d/%d", credit.Amount, credit.Balance)
+	}
+
+	// Redeem 30000 of the 50000.
+	redeemed, err := actions.RedeemCredit(client.Context(), customer.ID, 30000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if redeemed != 30000 {
+		t.Fatalf("expected redeem 30000, got %d", redeemed)
+	}
+
+	updated, err := model.Find[models.CustomerCredit](client.Context(), credit.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Balance != 20000 {
+		t.Fatalf("expected balance 20000, got %d", updated.Balance)
+	}
+
+	// Redeeming more than the balance caps at the remaining amount.
+	redeemed, err = actions.RedeemCredit(client.Context(), customer.ID, 99999)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if redeemed != 20000 {
+		t.Fatalf("expected capped redeem 20000, got %d", redeemed)
+	}
+}
+
+func stockFor(t *testing.T, client *laraveltest.Client, productID, warehouseID int64) int {
+	t.Helper()
+
+	row, err := model.Query[models.ProductWarehouse]().
+		WhereEq("product_id", productID).
+		WhereEq("warehouse_id", warehouseID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return row.Stock
+}

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/credits"
 	"app/handlers/customers"
 	"app/handlers/dashboard"
 	"app/handlers/dine"
@@ -27,6 +28,7 @@ import (
 	"app/handlers/sessions"
 	"app/handlers/setup"
 	"app/handlers/stockopnames"
+	"app/handlers/supplierreturns"
 	"app/handlers/suppliers"
 	"app/handlers/transactions"
 	"app/handlers/transfers"
@@ -105,6 +107,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Get("/goods-receivings", goodsreceivings.Index).Name("goods-receivings.index")
 	app.Get("/goods-receivings/{receiving}", goodsreceivings.Show).Name("goods-receivings.show")
 	app.Post("/goods-receivings", goodsreceivings.Store).Name("goods-receivings.store")
+
+	app.Get("/supplier-returns", supplierreturns.Index).Name("supplier-returns.index")
+	app.Post("/supplier-returns", supplierreturns.Store).Name("supplier-returns.store")
+
+	app.Get("/credits", credits.Index).Name("credits.index")
+	app.Post("/credits", credits.Issue).Name("credits.issue")
 
 	app.Get("/dine", dine.Index).Name("dine.index")
 	app.Get("/dine/{table}", dine.Show).Name("dine.show")

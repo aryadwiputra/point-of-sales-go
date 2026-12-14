@@ -22,4 +22,5 @@ var All = []db.Migration{
 	{Name: "0001_07_00_000000_create_settings_and_categories_tables", Run: createSettingsAndCategoriesTables},
 	{Name: "0001_08_00_000000_create_payment_tables", Run: createPaymentTables},
 	{Name: "0001_09_00_000000_create_modifier_snapshot_tables", Run: createModifierSnapshotTables},
+	{Name: "0001_10_00_000000_create_return_credit_tables", Run: createReturnCreditTables},
 }
