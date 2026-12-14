@@ -10,7 +10,10 @@ import (
 
 	"app/handlers/customers"
 	"app/handlers/dashboard"
+	"app/handlers/dine"
 	"app/handlers/goodsreceivings"
+	"app/handlers/kitchen"
+	"app/handlers/modifiers"
 	"app/handlers/payables"
 	"app/handlers/platform"
 	"app/handlers/pos"
@@ -96,6 +99,20 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Get("/goods-receivings", goodsreceivings.Index).Name("goods-receivings.index")
 	app.Get("/goods-receivings/{receiving}", goodsreceivings.Show).Name("goods-receivings.show")
 	app.Post("/goods-receivings", goodsreceivings.Store).Name("goods-receivings.store")
+
+	app.Get("/dine", dine.Index).Name("dine.index")
+	app.Get("/dine/{table}", dine.Show).Name("dine.show")
+	app.Post("/dine/{table}/order", dine.Store).Name("dine.order")
+	app.Post("/dine/{order}/accept", dine.Accept).Name("dine.accept")
+	app.Post("/dine/{order}/reject", dine.Reject).Name("dine.reject")
+
+	app.Get("/kitchen", kitchen.Board).Name("kitchen.board")
+	app.Patch("/kitchen/items", kitchen.UpdateItem).Name("kitchen.item")
+	app.Post("/kitchen/{ticket}/clear", kitchen.ClearTicket).Name("kitchen.clear")
+
+	app.Get("/modifiers", modifiers.Index).Name("modifiers.index")
+	app.Post("/modifiers", modifiers.Store).Name("modifiers.store")
+	app.Post("/modifiers/options", modifiers.StoreModifier).Name("modifiers.options")
 
 	platformGroup := route.Middleware(auth.Authenticate{}).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")

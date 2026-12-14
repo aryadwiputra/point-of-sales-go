@@ -95,6 +95,27 @@ func ReceiveGoods() auth.Ability[models.User] {
 	})
 }
 
+// ProcessDineOrders accepts and rejects dine-in orders.
+func ProcessDineOrders() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ProcessKitchen moves kitchen ticket items and clears tickets.
+func ProcessKitchen() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManageModifiers creates and edits modifier groups and options.
+func ManageModifiers() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
 // ViewPlatformAdmin is the platform dashboard: tenant lists, plans, and
 // subscriptions across every tenant.
 func ViewPlatformAdmin() auth.Ability[models.User] {
