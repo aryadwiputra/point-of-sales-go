@@ -135,3 +135,41 @@ func Reject(r *web.Request) *web.Response {
 
 	return web.Back()
 }
+
+// Settle turns an accepted dine order into a transaction.
+func Settle(r *web.Request) *web.Response {
+	form, err := r.Validate[SettleForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	order, err := model.FromRoute[models.DineOrder](r, "order")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.ProcessDineOrders()); err != nil {
+		return web.Fail(err)
+	}
+
+	user := models.CurrentUser(r)
+
+	transaction, err := actions.SettleDineOrder(r, actions.SettleDineOrderInput{
+		OrderID:       order.ID,
+		CashierID:     user.ID,
+		PaymentMethod: form.PaymentMethod,
+		Tendered:      form.Tendered,
+		Note:          form.Note,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("transactions.show", "transaction", transaction.ID)
+}
+
+type SettleForm struct {
+	PaymentMethod string  `json:"payment_method"`
+	Tendered      int64   `json:"tendered"`
+	Note          *string `json:"note"`
+}

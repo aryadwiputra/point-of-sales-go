@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"testing"
 
+	"go.laravel.com/date"
 	"go.laravel.com/model"
 
 	"app/actions"
@@ -209,5 +210,112 @@ func TestKitchenTicketStatus(t *testing.T) {
 	}
 	if closed.Status != "closed" {
 		t.Errorf("expected closed, got %s", closed.Status)
+	}
+}
+
+// TestDineOrderSettlement settles an accepted order into a transaction and
+// checks the order is linked + marked settled.
+func TestDineOrderSettlement(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Dine Settle Admin"},
+		"email":       {"dine-settle@example.com"},
+		"tenant_name": {"Dine Settle Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Dine Settle Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "dine-settle@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Es Teh", Price: 8000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	table := models.DiningTable{
+		TenantID: tenant.ID,
+		Name:     "M1",
+		Token:    "token-settle",
+		Capacity: 4,
+		IsActive: true,
+	}
+	if err := model.Create(client.Context(), &table); err != nil {
+		t.Fatal(err)
+	}
+
+	order, err := actions.SubmitDineOrder(client.Context(), actions.DineOrderInput{
+		TenantID:    tenant.ID,
+		DineTableID: table.ID,
+		Items:       []actions.DineOrderItemInput{{ProductID: product.ID, Qty: 3}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := actions.AcceptDineOrder(client.Context(), order.ID, admin.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Settlement needs an open shift for the cashier.
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := date.Now(client.Context())
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpenedAt:    &now,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	transaction, err := actions.SettleDineOrder(client.Context(), actions.SettleDineOrderInput{
+		OrderID:       order.ID,
+		CashierID:     admin.ID,
+		PaymentMethod: "cash",
+		Tendered:      30000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transaction.GrandTotal != 24000 {
+		t.Errorf("expected grand total 24000, got %d", transaction.GrandTotal)
+	}
+	if transaction.Change != 6000 {
+		t.Errorf("expected change 6000, got %d", transaction.Change)
+	}
+
+	settled, err := model.Find[models.DineOrder](client.Context(), order.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settled.Status != "settled" {
+		t.Errorf("expected settled, got %s", settled.Status)
+	}
+	if settled.TransactionID == nil || *settled.TransactionID != transaction.ID {
+		t.Errorf("expected order linked to transaction %d, got %v", transaction.ID, settled.TransactionID)
+	}
+
+	details, err := model.Query[models.TransactionDetail]().
+		WhereEq("transaction_id", transaction.ID).
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(details) != 1 || details[0].Qty != 3 {
+		t.Errorf("expected 1 detail with qty 3, got %v", details)
 	}
 }

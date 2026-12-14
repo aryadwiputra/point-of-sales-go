@@ -1,4 +1,21 @@
 import { Head } from '@inertiajs/react';
+import { useState } from 'react';
+
+function xsrfToken(): string | null {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+// postForm sends a CSRF-protected form post from a button.
+async function postForm(url: string, data: Record<string, string>) {
+    const body = new URLSearchParams(data);
+    const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    const token = xsrfToken();
+    if (token) headers['X-XSRF-TOKEN'] = token;
+
+    return fetch(url, { method: 'POST', headers, body });
+}
 
 interface Item {
     id: number;
@@ -14,6 +31,9 @@ interface Order {
     status: string;
     subtotal: number;
     item_count: number;
+    payment_method: string | null;
+    payment_status: string | null;
+    transaction_id: number | null;
 }
 
 interface Props {
@@ -25,6 +45,16 @@ const rupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 
 export default function Show({ order, items }: Props) {
+    const [busy, setBusy] = useState(false);
+
+    const send = async (action: string, data: Record<string, string>) => {
+        setBusy(true);
+
+        await postForm(action, data);
+
+        window.location.reload();
+    };
+
     return (
         <>
             <Head title={`Meja ${order.dine_table_id}`} />
@@ -62,17 +92,50 @@ export default function Show({ order, items }: Props) {
 
                 {order.status === 'submitted' && (
                     <div className="mt-4 flex gap-2">
-                        <form method="post" action={`/dine/${order.id}/accept`}>
-                            <button type="submit" className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white">
-                                Terima
-                            </button>
-                        </form>
-                        <form method="post" action={`/dine/${order.id}/reject`}>
-                            <button type="submit" className="rounded-lg border px-3 py-2 text-sm">
-                                Tolak
-                            </button>
-                        </form>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+                            onClick={() => send(`/dine/${order.id}/accept`, {})}
+                        >
+                            Terima
+                        </button>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
+                            onClick={() => send(`/dine/${order.id}/reject`, {})}
+                        >
+                            Tolak
+                        </button>
                     </div>
+                )}
+
+                {order.status === 'accepted' && (
+                    <div className="mt-4">
+                        <button
+                            type="button"
+                            disabled={busy}
+                            className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+                            onClick={() =>
+                                send(`/dine/${order.id}/settle`, {
+                                    payment_method: 'cash',
+                                    tendered: String(order.subtotal),
+                                })
+                            }
+                        >
+                            Bayar di meja (tunai)
+                        </button>
+                    </div>
+                )}
+
+                {order.status === 'settled' && order.transaction_id && (
+                    <a
+                        href={`/transactions/${order.transaction_id}`}
+                        className="mt-4 inline-block rounded-lg border px-3 py-2 text-sm"
+                    >
+                        Lihat struk →
+                    </a>
                 )}
             </div>
         </>

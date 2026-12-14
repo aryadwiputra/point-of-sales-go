@@ -111,6 +111,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/dine/{table}/order", dine.Store).Name("dine.order")
 	app.Post("/dine/{order}/accept", dine.Accept).Name("dine.accept")
 	app.Post("/dine/{order}/reject", dine.Reject).Name("dine.reject")
+	app.Post("/dine/{order}/settle", dine.Settle).Name("dine.settle")
 
 	app.Get("/kitchen", kitchen.Board).Name("kitchen.board")
 	app.Patch("/kitchen/items", kitchen.UpdateItem).Name("kitchen.item")
