@@ -8,14 +8,20 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/customers"
 	"app/handlers/dashboard"
+	"app/handlers/goodsreceivings"
+	"app/handlers/payables"
 	"app/handlers/platform"
 	"app/handlers/pos"
 	"app/handlers/products"
+	"app/handlers/purchaseorders"
+	"app/handlers/receivables"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
 	"app/handlers/setup"
 	"app/handlers/stockopnames"
+	"app/handlers/suppliers"
 	"app/handlers/transactions"
 	"app/handlers/transfers"
 	"app/handlers/welcome"
@@ -65,6 +71,31 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/stock-transfers/{transfer}/send", transfers.Send).Name("transfers.send")
 	app.Post("/stock-transfers/{transfer}/receive", transfers.Receive).Name("transfers.receive")
 	app.Post("/stock-transfers/{transfer}/cancel", transfers.Cancel).Name("transfers.cancel")
+
+	app.Get("/customers", customers.Index).Name("customers.index")
+	app.Post("/customers", customers.Store).Name("customers.store")
+
+	app.Get("/suppliers", suppliers.Index).Name("suppliers.index")
+	app.Post("/suppliers", suppliers.Store).Name("suppliers.store")
+
+	app.Get("/receivables", receivables.Index).Name("receivables.index")
+	app.Get("/receivables/{receivable}", receivables.Show).Name("receivables.show")
+	app.Post("/receivables/pay", receivables.Pay).Name("receivables.pay")
+	app.Post("/receivable-payments/{payment}/approve", receivables.Approve).Name("receivable-payments.approve")
+	app.Post("/receivable-payments/{payment}/deny", receivables.Deny).Name("receivable-payments.deny")
+
+	app.Get("/payables", payables.Index).Name("payables.index")
+	app.Get("/payables/{payable}", payables.Show).Name("payables.show")
+	app.Post("/payables/pay", payables.Pay).Name("payables.pay")
+
+	app.Get("/purchase-orders", purchaseorders.Index).Name("purchase-orders.index")
+	app.Get("/purchase-orders/{order}", purchaseorders.Show).Name("purchase-orders.show")
+	app.Post("/purchase-orders/{order}/place", purchaseorders.Place).Name("purchase-orders.place")
+	app.Post("/purchase-orders/{order}/cancel", purchaseorders.Cancel).Name("purchase-orders.cancel")
+
+	app.Get("/goods-receivings", goodsreceivings.Index).Name("goods-receivings.index")
+	app.Get("/goods-receivings/{receiving}", goodsreceivings.Show).Name("goods-receivings.show")
+	app.Post("/goods-receivings", goodsreceivings.Store).Name("goods-receivings.store")
 
 	platformGroup := route.Middleware(auth.Authenticate{}).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")

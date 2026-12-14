@@ -53,6 +53,48 @@ func ManageProducts() auth.Ability[models.User] {
 	})
 }
 
+// ManageCustomers creates and edits customers within the tenant.
+func ManageCustomers() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManageSuppliers creates and edits suppliers within the tenant.
+func ManageSuppliers() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// PayReceivables records payments against receivables.
+func PayReceivables() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// PayPayables records payments against payables.
+func PayPayables() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManagePurchaseOrders places and cancels purchase orders.
+func ManagePurchaseOrders() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ReceiveGoods records deliveries against purchase orders.
+func ReceiveGoods() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
 // ViewPlatformAdmin is the platform dashboard: tenant lists, plans, and
 // subscriptions across every tenant.
 func ViewPlatformAdmin() auth.Ability[models.User] {
