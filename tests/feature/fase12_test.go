@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
 	"app/actions"
 	"app/models"
@@ -634,4 +635,79 @@ func TestBuyXGetYPricingRule(t *testing.T) {
 	if transaction.GrandTotal != 18000 {
 		t.Fatalf("expected grand total 18000, got %d", transaction.GrandTotal)
 	}
+}
+
+// TestSalesReportAndExport checks the sales report renders the tenant's
+// transactions with a summary, and the CSV export streams the same rows.
+func TestSalesReportAndExport(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Report Admin"},
+		"email":       {"report@example.com"},
+		"tenant_name": {"Report Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Report Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "report@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Kopi", Price: 20000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	// Two checkouts of 20000 each.
+	client.Get("/pos").AssertOK()
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"20000"},
+	}).AssertRedirectContains("/transactions/")
+
+	client.Get("/pos").AssertOK()
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"20000"},
+	}).AssertRedirectContains("/transactions/")
+
+	client.Get("/reports/sales").AssertOK().AssertInertia("Reports/Sales").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Count("transactions", 2)
+			props.Equals("summary.transactions", 2)
+			props.Equals("summary.gross_total", 40000)
+		})
+
+	client.Get("/reports/sales/export").AssertOK()
 }

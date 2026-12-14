@@ -25,6 +25,7 @@ import (
 	"app/handlers/purchaseorders"
 	"app/handlers/receivables"
 	"app/handlers/registrations"
+	"app/handlers/reports"
 	"app/handlers/sessions"
 	"app/handlers/setup"
 	"app/handlers/stockopnames"
@@ -110,6 +111,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/supplier-returns", supplierreturns.Index).Name("supplier-returns.index")
 	app.Post("/supplier-returns", supplierreturns.Store).Name("supplier-returns.store")
+
+	app.Get("/reports/sales", reports.Sales).Name("reports.sales")
+	app.Get("/reports/sales/export", reports.ExportSales).Name("reports.sales.export")
 
 	app.Get("/credits", credits.Index).Name("credits.index")
 	app.Post("/credits", credits.Issue).Name("credits.issue")

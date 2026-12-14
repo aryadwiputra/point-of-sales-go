@@ -12,6 +12,8 @@ type Transaction struct {
 	CustomerID       *int64    `json:"customer_id"`
 	Invoice          string    `json:"invoice"`
 	ClientUUID       *string   `json:"client_uuid"`
+	Customer         *Customer `json:"customer,omitzero" model:"belongs_to"`
+	Cashier          *User     `json:"cashier,omitzero" model:"belongs_to"`
 	Cash             int64     `json:"cash" db:",default"`
 	Change           int64     `json:"change" db:",default"`
 	Discount         int64     `json:"discount" db:",default"`
