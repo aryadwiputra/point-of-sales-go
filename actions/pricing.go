@@ -50,7 +50,8 @@ type PricingResult struct {
 
 // ApplyPricing evaluates active rules against the cart and returns per-line
 // discounts. It is the engine behind checkout: the caller subtracts
-// DiscountTotal from the cart total.
+// DiscountTotal from the cart total. A matching price list overrides the
+// catalog base price per product; modifier deltas stay on top.
 func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, customer *models.Customer) (PricingResult, error) {
 	rules, err := model.Query[models.PricingRule]().
 		WhereEq("tenant_id", tenantID).
@@ -58,6 +59,16 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 		OrderByDesc("priority").
 		OrderBy("id").
 		Get(ctx)
+	if err != nil {
+		return PricingResult{}, err
+	}
+
+	list, err := ResolvePriceList(ctx, tenantID, customer)
+	if err != nil {
+		return PricingResult{}, err
+	}
+
+	overrides, err := PriceOverrides(ctx, list)
 	if err != nil {
 		return PricingResult{}, err
 	}
@@ -87,9 +98,17 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 			item = *found
 		}
 
-		baseTotal := line.Price * int64(line.Qty)
+		// Unit price = effective base price + modifier delta. The price list
+		// replaces the catalog base; the delta (line.Price - product price)
+		// stays on top.
+		unitPrice := line.Price
+		if override, ok := overrides[line.ProductID]; ok {
+			unitPrice = override + (line.Price - item.Price)
+		}
 
-		rule := bestRuleFor(ctx, rules, &item, line.Qty, line.Price, customer, now)
+		baseTotal := unitPrice * int64(line.Qty)
+
+		rule := bestRuleFor(ctx, rules, &item, line.Qty, unitPrice, customer, now)
 
 		discount := int64(0)
 		if rule != nil {

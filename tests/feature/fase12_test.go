@@ -293,3 +293,121 @@ func TestCheckoutWithStoreCredit(t *testing.T) {
 		t.Fatalf("expected credit exhausted, got balance %d", credit.Balance)
 	}
 }
+
+// TestPriceListOverridesMemberPrice checks a member-scoped price list
+// replaces the catalog price at checkout; a walk-in keeps the catalog price.
+func TestPriceListOverridesMemberPrice(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Price Admin"},
+		"email":       {"pricelist@example.com"},
+		"tenant_name": {"Price Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Price Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "pricelist@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Kopi Arabika", Price: 25000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	member := models.Customer{TenantID: tenant.ID, Name: "Member Kopi", IsLoyaltyMember: true}
+	if err := model.Create(client.Context(), &member); err != nil {
+		t.Fatal(err)
+	}
+
+	list := models.PriceList{
+		TenantID:      tenant.ID,
+		Name:          "Harga Member",
+		Slug:          "harga-member",
+		CustomerScope: "member",
+		IsActive:      true,
+		Priority:      1,
+	}
+	if err := model.Create(client.Context(), &list); err != nil {
+		t.Fatal(err)
+	}
+
+	item := models.PriceListItem{
+		TenantID:    tenant.ID,
+		PriceListID: list.ID,
+		ProductID:   product.ID,
+		Price:       20000,
+	}
+	if err := model.Create(client.Context(), &item); err != nil {
+		t.Fatal(err)
+	}
+
+	// Walk-in: catalog price.
+	client.Get("/pos").AssertOK()
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"25000"},
+	}).AssertRedirectContains("/transactions/")
+
+	walkIn, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		OrderByDesc("id").
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if walkIn.GrandTotal != 25000 {
+		t.Fatalf("expected walk-in total 25000, got %d", walkIn.GrandTotal)
+	}
+
+	// Member: price list price.
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"25000"},
+		"customer_id":    {itoa9(member.ID)},
+	}).AssertRedirectContains("/transactions/")
+
+	memberTx, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		WhereEq("customer_id", member.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if memberTx.GrandTotal != 20000 {
+		t.Fatalf("expected member total 20000, got %d", memberTx.GrandTotal)
+	}
+}
