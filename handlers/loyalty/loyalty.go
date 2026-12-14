@@ -5,12 +5,13 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/tenants"
 )
 
 // Show renders the tenant's loyalty settings: earn/redeem configuration
-// (defaults when unset) and tier thresholds.
+// (tenant settings with defaults) and tier thresholds.
 func Show(r *web.Request) *web.Response {
 	tenant, _ := tenants.Tenant(r)
 
@@ -24,10 +25,10 @@ func Show(r *web.Request) *web.Response {
 
 	props := inertia.Props{
 		"settings": map[string]any{
-			"enable_earn":        true,
-			"enable_redeem":      true,
-			"earn_rate_amount":   10000,
-			"redeem_point_value": 100,
+			"enable_earn":        actions.GetSettingBool(r, tenant.ID, "loyalty_enable_earn", true),
+			"enable_redeem":      actions.GetSettingBool(r, tenant.ID, "loyalty_enable_redeem", true),
+			"earn_rate_amount":   actions.GetSettingInt(r, tenant.ID, "loyalty_earn_rate_amount", 10000),
+			"redeem_point_value": actions.GetSettingInt(r, tenant.ID, "loyalty_redeem_point_value", 100),
 		},
 		"tiers": tiers,
 	}

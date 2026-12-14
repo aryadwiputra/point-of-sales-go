@@ -15,11 +15,12 @@ import (
 )
 
 type StoreProduct struct {
-	Name    string  `json:"name"`
-	SKU     *string `json:"sku"`
-	Barcode *string `json:"barcode"`
-	Price   int64   `json:"price"`
-	Cost    int64   `json:"cost"`
+	Name       string  `json:"name"`
+	SKU        *string `json:"sku"`
+	Barcode    *string `json:"barcode"`
+	Price      int64   `json:"price"`
+	Cost       int64   `json:"cost"`
+	CategoryID int64   `json:"category_id"`
 }
 
 func (f *StoreProduct) Rules() validation.Rules {
@@ -49,9 +50,18 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	categories, err := model.Query[models.Category]().
+		WhereEq("tenant_id", tenant.ID).
+		OrderBy("sort_order").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Products/Index", inertia.Props{
 		"products":   products,
 		"warehouses": warehouses,
+		"categories": categories,
 	})
 }
 
@@ -78,14 +88,21 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	var categoryID *int64
+	if form.CategoryID > 0 {
+		id := form.CategoryID
+		categoryID = &id
+	}
+
 	product := models.Product{
-		TenantID: tenant.ID,
-		Name:     form.Name,
-		SKU:      form.SKU,
-		Barcode:  form.Barcode,
-		Price:    form.Price,
-		Cost:     form.Cost,
-		IsActive: true,
+		TenantID:   tenant.ID,
+		Name:       form.Name,
+		SKU:        form.SKU,
+		Barcode:    form.Barcode,
+		Price:      form.Price,
+		Cost:       form.Cost,
+		CategoryID: categoryID,
+		IsActive:   true,
 	}
 	if err := model.Create(r, &product); err != nil {
 		return web.Fail(err)

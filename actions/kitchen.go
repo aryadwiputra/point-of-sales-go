@@ -11,28 +11,54 @@ import (
 	"app/models"
 )
 
-// RouteTicket resolves the kitchen station for a product: the product's
-// override first, then its category mapping. No match means the item is
-// skipped (no default station).
+// RouteTicket resolves the kitchen station for a product through its
+// category: the category mapping wins; without a match the tenant's first
+// active station mapping is the fallback. No mapping at all means the item
+// is skipped (no default station).
 func RouteTicket(ctx context.Context, productID, tenantID int64) (*models.KitchenStation, error) {
-	_ = productID
+	product, err := model.Find[models.Product](ctx, productID)
+	if err != nil {
+		return nil, nil
+	}
 
-	mapping, err := model.Query[models.KitchenStationCategory]().
+	if product.CategoryID != nil {
+		station, ok := stationForCategory(ctx, tenantID, *product.CategoryID)
+		if ok {
+			return station, nil
+		}
+	}
+
+	mappings, err := model.Query[models.KitchenStationCategory]().
 		WhereEq("tenant_id", tenantID).
-		First(ctx)
-	if err != nil {
+		OrderBy("sort_order").
+		Get(ctx)
+	if err != nil || len(mappings) == 0 {
 		return nil, nil
 	}
 
-	station, err := model.Find[models.KitchenStation](ctx, mapping.KitchenStationID)
-	if err != nil {
-		return nil, nil
-	}
-	if !station.IsActive {
+	station, err := model.Find[models.KitchenStation](ctx, mappings[0].KitchenStationID)
+	if err != nil || !station.IsActive {
 		return nil, nil
 	}
 
 	return &station, nil
+}
+
+func stationForCategory(ctx context.Context, tenantID, categoryID int64) (*models.KitchenStation, bool) {
+	mapping, err := model.Query[models.KitchenStationCategory]().
+		WhereEq("tenant_id", tenantID).
+		WhereEq("category_id", categoryID).
+		First(ctx)
+	if err != nil || mapping.ID == 0 {
+		return nil, false
+	}
+
+	station, err := model.Find[models.KitchenStation](ctx, mapping.KitchenStationID)
+	if err != nil || !station.IsActive {
+		return nil, false
+	}
+
+	return &station, true
 }
 
 // CreateTicket opens a kitchen ticket for one station with snapshot items.

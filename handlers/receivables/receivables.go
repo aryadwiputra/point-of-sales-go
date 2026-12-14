@@ -62,7 +62,8 @@ func Show(r *web.Request) *web.Response {
 	})
 }
 
-// Pay records a payment against a receivable.
+// Pay records a payment against a receivable. Payments above the tenant's
+// approval threshold stay pending.
 func Pay(r *web.Request) *web.Response {
 	form, err := r.Validate[PayReceivable]()
 	if err != nil {
@@ -73,9 +74,12 @@ func Pay(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	tenant, _ := tenants.Tenant(r)
 	user := models.CurrentUser(r)
 
-	_, err = actions.PayReceivable(r, form.ReceivableID, user.ID, form.Amount, form.Method, form.Note, 0)
+	threshold := int64(actions.GetSettingInt(r, tenant.ID, "receivable_payment_approval_threshold", 0))
+
+	_, err = actions.PayReceivable(r, form.ReceivableID, user.ID, form.Amount, form.Method, form.Note, threshold)
 	if err != nil {
 		return web.Fail(err)
 	}

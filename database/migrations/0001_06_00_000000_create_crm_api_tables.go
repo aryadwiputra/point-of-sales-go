@@ -79,7 +79,6 @@ func createPricingRulesTable(ctx context.Context) error {
 		table.Integer("priority").Default(0)
 		table.String("target_type")
 		table.ForeignID("product_id").Nullable().Constrained().References("products")
-		table.ForeignID("category_id").Nullable()
 		table.String("customer_scope")
 		table.JSON("eligible_loyalty_tiers").Nullable()
 		table.String("discount_type")

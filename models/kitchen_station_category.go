@@ -8,6 +8,7 @@ type KitchenStationCategory struct {
 	TenantID         int64     `json:"tenant_id"`
 	KitchenStationID int64     `json:"kitchen_station_id"`
 	Category         string    `json:"category"`
+	CategoryID       *int64    `json:"category_id"`
 	SortOrder        int       `json:"sort_order" db:",default"`
 	CreatedAt        time.Time `json:"created_at"`
 	UpdatedAt        time.Time `json:"updated_at"`

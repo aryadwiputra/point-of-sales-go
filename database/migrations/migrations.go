@@ -18,4 +18,5 @@ var All = []db.Migration{
 	{Name: "0001_04_00_000000_create_finance_tables", Run: createFinanceTables},
 	{Name: "0001_05_00_000000_create_fb_tables", Run: createFbTables},
 	{Name: "0001_06_00_000000_create_crm_api_tables", Run: createCrmApiTables},
+	{Name: "0001_07_00_000000_create_settings_and_categories_tables", Run: createSettingsAndCategoriesTables},
 }

@@ -14,13 +14,19 @@ interface Warehouse {
     code: string;
 }
 
+interface Category {
+    id: number;
+    name: string;
+}
+
 interface Props {
     products: Product[];
     warehouses: Warehouse[];
+    categories: Category[];
 }
 
-export default function Index({ products, warehouses }: Props) {
-    const form = useForm({ name: '', sku: '', price: 0, cost: 0 });
+export default function Index({ products, warehouses, categories }: Props) {
+    const form = useForm({ name: '', sku: '', price: 0, cost: 0, category_id: 0 });
 
     return (
         <>
@@ -54,6 +60,18 @@ export default function Index({ products, warehouses }: Props) {
                         value={form.data.price}
                         onChange={(e) => form.setData('price', Number(e.target.value))}
                     />
+                    <select
+                        className="rounded border px-2 py-1 text-sm"
+                        value={form.data.category_id}
+                        onChange={(e) => form.setData('category_id', Number(e.target.value))}
+                    >
+                        <option value={0}>Tanpa kategori</option>
+                        {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                                {category.name}
+                            </option>
+                        ))}
+                    </select>
                     <button
                         type="submit"
                         className="rounded-lg bg-zinc-900 px-3 py-1 text-sm text-white"
