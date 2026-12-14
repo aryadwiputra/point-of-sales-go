@@ -166,5 +166,16 @@ func seedTenantPosData(ctx context.Context, tenantID int64) error {
 		return err
 	}
 
+	midtransKey := "SB-Midtrans-demo-server-key"
+	setting := models.PaymentSetting{
+		TenantID:          tenantID,
+		DefaultGateway:    models.GatewayMidtrans,
+		MidtransEnabled:   true,
+		MidtransServerKey: &midtransKey,
+	}
+	if err := model.Create(ctx, &setting); err != nil {
+		return err
+	}
+
 	return nil
 }

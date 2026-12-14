@@ -14,6 +14,8 @@ interface Tender {
     cash_received: number | null;
     change: number;
     payment_status: string;
+    payment_url: string | null;
+    qr_string: string | null;
 }
 
 interface Transaction {
@@ -79,6 +81,17 @@ export default function Show({ transaction, details, tenders }: Props) {
                     {tenders.map((tender) => (
                         <li key={tender.id} className="border-b py-2">
                             {tender.method} · {rupiah(tender.amount)} · {tender.payment_status}
+                            {tender.payment_url && (
+                                <a
+                                    href={tender.payment_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="ml-2 underline"
+                                >
+                                    bayar
+                                </a>
+                            )}
+                            {tender.qr_string && <div className="mt-1 text-xs text-zinc-500">{tender.qr_string}</div>}
                         </li>
                     ))}
                 </ul>

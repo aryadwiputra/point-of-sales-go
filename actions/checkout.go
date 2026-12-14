@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/str"
 
 	"app/models"
+	"app/services"
 )
 
 // Checkout turns a cashier's active cart into a transaction with details,
@@ -24,7 +25,7 @@ import (
 type Checkout struct {
 	CashierID     int64
 	WarehouseID   *int64
-	PaymentMethod string // "cash" or "bank_transfer"
+	PaymentMethod string // "cash", "bank_transfer", or a gateway method ("midtrans", "qris", "xendit")
 	Tendered      int64  // cash received, for cash payments
 	Note          *string
 	OrderType     string
@@ -38,6 +39,8 @@ type Result struct {
 
 func Run(ctx context.Context, in Checkout) (*Result, error) {
 	var result *Result
+
+	g := services.From(ctx).Gateway
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		shift, err := openShiftFor(ctx, in.CashierID)
@@ -66,7 +69,7 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			paymentMethod = "cash"
 		}
 		paymentStatus := "paid"
-		if paymentMethod == "bank_transfer" {
+		if paymentMethod == "bank_transfer" || isGateway(paymentMethod) {
 			paymentStatus = "pending"
 		}
 
@@ -129,6 +132,35 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			return err
 		}
 
+		if isGateway(paymentMethod) {
+			setting := models.PaymentSetting{TenantID: shift.TenantID}
+			if found, err := model.Query[models.PaymentSetting]().
+				WhereEq("tenant_id", shift.TenantID).
+				First(ctx); err == nil && found.ID != 0 {
+				setting = found
+			}
+
+			charge, err := g.Charge(ctx, &setting, paymentMethod, &transaction, &tender, total)
+			if err != nil {
+				return err
+			}
+
+			tender.PaymentReference = &charge.OrderID
+			tender.OrderReference = &charge.OrderID
+			tender.PaymentURL = &charge.PaymentURL
+			if charge.QRString != "" {
+				tender.QRString = &charge.QRString
+			}
+			if err := model.Save(ctx, &tender); err != nil {
+				return err
+			}
+
+			transaction.PaymentReference = &charge.OrderID
+			if err := model.Save(ctx, &transaction); err != nil {
+				return err
+			}
+		}
+
 		for _, cart := range carts {
 			if err := model.Delete(ctx, &cart); err != nil {
 				return err
@@ -172,4 +204,13 @@ func orderType(in string) string {
 	default:
 		return "in_store"
 	}
+}
+
+func isGateway(method string) bool {
+	switch method {
+	case models.GatewayMidtrans, models.GatewayXendit, "qris":
+		return true
+	}
+
+	return false
 }

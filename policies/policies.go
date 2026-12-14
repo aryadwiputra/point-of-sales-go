@@ -53,6 +53,13 @@ func ManageProducts() auth.Ability[models.User] {
 	})
 }
 
+// ManagePaymentSettings configures the tenant's payment gateway.
+func ManagePaymentSettings() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
 // ManageCustomers creates and edits customers within the tenant.
 func ManageCustomers() auth.Ability[models.User] {
 	return orAdmin(func(_ context.Context, _ *models.User) error {

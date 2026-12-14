@@ -9,11 +9,16 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/apitokens"
+	"app/handlers/webhooks"
 	"app/models"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
+
+	// Payment webhooks arrive without a session or token; API routes are not
+	// CSRF-protected, so they live here.
+	route.Post("/webhooks/midtrans", webhooks.Midtrans)
 
 	// API v1: token-authenticated endpoints for mobile, POS devices, and
 	// integrations. The request guard resolves the user from the Bearer

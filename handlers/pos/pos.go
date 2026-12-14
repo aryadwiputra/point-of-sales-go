@@ -39,10 +39,18 @@ func Show(r *web.Request) *web.Response {
 
 	shift, _ := openShift(r, user.ID)
 
+	var gatewayReady bool
+	if setting, err := model.Query[models.PaymentSetting]().
+		WhereEq("tenant_id", tenant.ID).
+		First(r); err == nil && setting.ID != 0 {
+		gatewayReady = setting.MidtransReady() || setting.XenditReady()
+	}
+
 	return inertia.Render("POS", inertia.Props{
-		"products": products,
-		"carts":    carts,
-		"shift":    shift,
+		"products":     products,
+		"carts":        carts,
+		"shift":        shift,
+		"gatewayReady": gatewayReady,
 	})
 }
 

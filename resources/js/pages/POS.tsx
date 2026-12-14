@@ -23,12 +23,13 @@ interface Props {
     products: Product[];
     carts: CartLine[];
     shift: Shift | null;
+    gatewayReady?: boolean;
 }
 
 const rupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 
-export default function POS({ products, carts, shift }: Props) {
+export default function POS({ products, carts, shift, gatewayReady }: Props) {
     const add = useForm({ product_id: 0, qty: 1 });
     const update = useForm({ cart_id: 0, qty: 1 });
     const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store' });
@@ -102,6 +103,7 @@ export default function POS({ products, carts, shift }: Props) {
                                 onChange={(e) => checkout.setData('payment_method', e.target.value)}
                             >
                                 <option value="cash">Tunai</option>
+                                {gatewayReady && <option value="qris">QRIS</option>}
                                 <option value="bank_transfer">Transfer bank</option>
                             </select>
                             <input
