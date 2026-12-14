@@ -18,5 +18,6 @@ type Cart struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 
-	Warehouse *Warehouse `json:"warehouse,omitzero" model:"belongs_to"`
+	Warehouse *Warehouse     `json:"warehouse,omitzero" model:"belongs_to"`
+	Modifiers []CartModifier `json:"modifiers,omitzero" model:"has_many"`
 }

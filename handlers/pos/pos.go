@@ -32,6 +32,34 @@ func Show(r *web.Request) *web.Response {
 	carts, err := model.Query[models.Cart]().
 		WhereEq("cashier_id", user.ID).
 		WhereNull("hold_id").
+		With("modifiers").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// Modifier catalog: tenant-wide groups + which products attach which
+	// group. The POS screen lets the cashier pick options per product.
+	groups, err := model.Query[models.ModifierGroup]().
+		WhereEq("tenant_id", tenant.ID).
+		WhereEq("is_active", true).
+		With("modifiers").
+		OrderBy("sort_order").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	productGroups, err := model.Query[models.ProductModifierGroup]().
+		WhereEq("tenant_id", tenant.ID).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	customers, err := model.Query[models.Customer]().
+		WhereEq("tenant_id", tenant.ID).
+		OrderBy("name").
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -47,28 +75,47 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("POS", inertia.Props{
-		"products":     products,
-		"carts":        carts,
-		"shift":        shift,
-		"gatewayReady": gatewayReady,
+		"products":       products,
+		"carts":          carts,
+		"modifierGroups": groups,
+		"productGroups":  productGroups,
+		"customers":      customers,
+		"shift":          shift,
+		"gatewayReady":   gatewayReady,
 	})
 }
 
 // AddToCart adds a product line to the cashier's cart.
 func AddToCart(r *web.Request) *web.Response {
-	form, err := r.Validate[struct {
-		ProductID int64 `json:"product_id"`
-		Qty       int   `json:"qty"`
-	}]()
+	form, err := r.Validate[AddToCartForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if err := actions.Add(r, models.CurrentUser(r).ID, form.ProductID, form.Qty); err != nil {
+	options := make([]actions.ModifierOption, 0, len(form.Modifiers))
+	for _, option := range form.Modifiers {
+		options = append(options, actions.ModifierOption{
+			ModifierID:      option.ModifierID,
+			ModifierGroupID: option.ModifierGroupID,
+		})
+	}
+
+	if err := actions.AddWithOptions(r, models.CurrentUser(r).ID, form.ProductID, form.Qty, options); err != nil {
 		return web.Fail(err)
 	}
 
 	return web.Back()
+}
+
+type AddToCartForm struct {
+	ProductID int64          `json:"product_id"`
+	Qty       int            `json:"qty"`
+	Modifiers []ModifierForm `json:"modifiers"`
+}
+
+type ModifierForm struct {
+	ModifierID      int64 `json:"modifier_id"`
+	ModifierGroupID int64 `json:"modifier_group_id"`
 }
 
 // UpdateCart sets a cart line's quantity; zero removes the line.
@@ -102,6 +149,7 @@ func Checkout(r *web.Request) *web.Response {
 		Note:          form.Note,
 		OrderType:     form.OrderType,
 		ClientUUID:    form.ClientUUID,
+		CustomerID:    form.CustomerID,
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -116,6 +164,7 @@ type CheckoutForm struct {
 	Note          *string `json:"note"`
 	OrderType     string  `json:"order_type"`
 	ClientUUID    *string `json:"client_uuid"`
+	CustomerID    *int64  `json:"customer_id"`
 }
 
 func openShift(r *web.Request, cashierID int64) (*models.CashierShift, error) {

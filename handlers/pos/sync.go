@@ -18,6 +18,7 @@ type SyncForm struct {
 	Tendered      int64          `json:"tendered"`
 	Note          *string        `json:"note"`
 	OrderType     string         `json:"order_type"`
+	CustomerID    *int64         `json:"customer_id"`
 }
 
 type SyncLineForm struct {
@@ -74,6 +75,7 @@ func Sync(r *web.Request) *web.Response {
 		Tendered:      form.Tendered,
 		Note:          form.Note,
 		OrderType:     form.OrderType,
+		CustomerID:    form.CustomerID,
 	})
 	if err != nil {
 		return web.Fail(err)

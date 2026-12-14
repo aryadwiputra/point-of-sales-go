@@ -30,6 +30,7 @@ type Checkout struct {
 	Note          *string
 	OrderType     string
 	ClientUUID    *string
+	CustomerID    *int64 // loyalty member the checkout belongs to, for pricing scope
 }
 
 type Result struct {
@@ -78,6 +79,35 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			total += int64(cart.Qty) * cart.Price
 		}
 
+		// Apply the pricing engine: promo rules may discount lines, and the
+		// discounted total is what the customer pays.
+		pricing := []PricingInput{}
+		for _, cart := range carts {
+			pricing = append(pricing, PricingInput{
+				CartID:    cart.ID,
+				ProductID: cart.ProductID,
+				Qty:       cart.Qty,
+				Price:     cart.Price,
+			})
+		}
+
+		var pricingCustomer *models.Customer
+		if in.CustomerID != nil {
+			customer, err := model.Find[models.Customer](ctx, *in.CustomerID)
+			if err != nil {
+				return err
+			}
+
+			pricingCustomer = &customer
+		}
+
+		pricingResult, err := ApplyPricing(ctx, shift.TenantID, pricing, pricingCustomer)
+		if err != nil {
+			return err
+		}
+
+		total = pricingResult.SubtotalAfter
+
 		paymentMethod := in.PaymentMethod
 		if paymentMethod == "" {
 			paymentMethod = "cash"
@@ -103,12 +133,14 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			Invoice:        "TRX-" + str.Random(10),
 			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
 			Change:         change,
+			Discount:       pricingResult.DiscountTotal,
 			GrandTotal:     total,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,
 			OrderType:      orderType(in.OrderType),
 			Note:           in.Note,
 			ClientUUID:     in.ClientUUID,
+			CustomerID:     in.CustomerID,
 		}
 		if err := model.Create(ctx, &transaction); err != nil {
 			return err
@@ -124,6 +156,10 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 				Note:          cart.Note,
 			}
 			if err := model.Create(ctx, &detail); err != nil {
+				return err
+			}
+
+			if err := snapshotLineModifiers(ctx, shift.TenantID, detail.ID, cart.ID); err != nil {
 				return err
 			}
 		}
@@ -176,6 +212,9 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 		}
 
 		for _, cart := range carts {
+			if err := deleteCartModifiers(ctx, cart.ID); err != nil {
+				return err
+			}
 			if err := model.Delete(ctx, &cart); err != nil {
 				return err
 			}

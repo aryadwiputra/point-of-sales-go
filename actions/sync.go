@@ -33,6 +33,7 @@ type SyncCheckout struct {
 	Tendered      int64
 	Note          *string
 	OrderType     string
+	CustomerID    *int64
 }
 
 func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) {
@@ -54,6 +55,8 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			return err
 		}
 
+		// The pricing engine runs offline too: the device queues the final
+		// line prices, and the server re-applies promo rules for consistency.
 		var total int64
 		for _, line := range in.Lines {
 			total += int64(line.Qty) * line.Price
@@ -61,6 +64,33 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 		if total == 0 {
 			return fmt.Errorf("transaksi kosong")
 		}
+
+		pricingInputs := make([]PricingInput, 0, len(in.Lines))
+		for i, line := range in.Lines {
+			pricingInputs = append(pricingInputs, PricingInput{
+				CartID:    int64(i) + 1,
+				ProductID: line.ProductID,
+				Qty:       line.Qty,
+				Price:     line.Price,
+			})
+		}
+
+		var pricingCustomer *models.Customer
+		if in.CustomerID != nil {
+			customer, err := model.Find[models.Customer](ctx, *in.CustomerID)
+			if err != nil {
+				return err
+			}
+
+			pricingCustomer = &customer
+		}
+
+		pricingResult, err := ApplyPricing(ctx, in.TenantID, pricingInputs, pricingCustomer)
+		if err != nil {
+			return err
+		}
+
+		total = pricingResult.SubtotalAfter
 
 		paymentMethod := in.PaymentMethod
 		if paymentMethod == "" {
@@ -86,12 +116,14 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			Invoice:        "TRX-" + str.Random(10),
 			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
 			Change:         change,
+			Discount:       pricingResult.DiscountTotal,
 			GrandTotal:     total,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,
 			OrderType:      orderType(in.OrderType),
 			Note:           in.Note,
 			ClientUUID:     &in.ClientUUID,
+			CustomerID:     in.CustomerID,
 		}
 		if err := model.Create(ctx, transaction); err != nil {
 			return err
