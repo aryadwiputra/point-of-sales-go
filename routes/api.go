@@ -32,6 +32,13 @@ func API(route *routing.Router, cfg *config.Config) {
 	v1.Get("/products", productList)
 	v1.Get("/customers", customerList)
 
+	// Mobile POS endpoints: shift lifecycle and transaction history.
+	v1.Get("/shift", apitokens.ShiftStatus)
+	v1.Post("/shift/open", apitokens.OpenShift)
+	v1.Post("/shift/close", apitokens.CloseShift)
+	v1.Get("/transactions", apitokens.TransactionList)
+	v1.Get("/transactions/{transaction}", apitokens.TransactionShow)
+
 	// Sync serves both browser sessions and token-authenticated devices, so
 	// it resolves the user from the session first, then the Bearer token.
 	route.Prefix("/v1").
