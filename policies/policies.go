@@ -46,6 +46,13 @@ func ManageOutlets() auth.Ability[models.User] {
 	})
 }
 
+// ManageProducts creates and edits products within the tenant.
+func ManageProducts() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
 // ViewPlatformAdmin is the platform dashboard: tenant lists, plans, and
 // subscriptions across every tenant.
 func ViewPlatformAdmin() auth.Ability[models.User] {

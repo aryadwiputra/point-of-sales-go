@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "0001_01_02_000005_create_user_outlets_table", Run: createUserOutletsTable},
 	{Name: "0001_01_02_000006_add_tenant_id_to_users_table", Run: addTenantIDToUsersTable},
 	{Name: "0001_02_00_000000_create_pos_core_tables", Run: createPosCoreTables},
+	{Name: "0001_03_00_000000_create_inventory_tables", Run: createInventoryTables},
 }
