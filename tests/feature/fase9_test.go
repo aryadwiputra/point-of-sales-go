@@ -160,6 +160,51 @@ func TestSyncCreatesTransactionOffline(t *testing.T) {
 	}
 }
 
+// TestSessionSyncFlush replays a queued checkout through the session
+// endpoint the browser flush uses, with CSRF from the test client.
+func TestSessionSyncFlush(t *testing.T) {
+	client := tests.New(t)
+	tenant, admin := seedFase9Tenant(t, client, "owner-flush@example.com")
+
+	product := models.Product{
+		TenantID: tenant.ID,
+		Name:     "Flush Product",
+		Price:    7000,
+		IsActive: true,
+	}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID: tenant.ID,
+		UserID:   admin.ID,
+		Status:   "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	client.PostJSON("/pos/sync", map[string]any{
+		"client_uuid": "flush-uuid-1",
+		"lines": []map[string]any{
+			{"product_id": product.ID, "qty": 1, "price": product.Price},
+		},
+		"payment_method": "cash",
+		"tendered":       10000,
+	}).AssertStatus(200)
+
+	transactions, err := model.Query[models.Transaction]().
+		WhereEq("client_uuid", "flush-uuid-1").
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(transactions) != 1 {
+		t.Fatalf("transactions = %d, want 1", len(transactions))
+	}
+}
+
 // TestRegistrationCreatesMembership checks a new tenant's admin gets a
 // default membership row.
 func TestRegistrationCreatesMembership(t *testing.T) {

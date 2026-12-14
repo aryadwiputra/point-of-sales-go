@@ -55,10 +55,16 @@ export function newClientUUID(): string {
     return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-// flushQueue posts every queued checkout to the sync endpoint. A transaction
-// already applied server-side is returned unchanged (client_uuid is
-// idempotent), so flushing is safe to repeat. It returns the number flushed
-// and writes back the remainder.
+function xsrfToken(): string | null {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+// flushQueue posts every queued checkout to the session sync endpoint. A
+// transaction already applied server-side is returned unchanged (client_uuid
+// is idempotent), so flushing is safe to repeat. It returns the number
+// flushed and writes back the remainder.
 export async function flushQueue(): Promise<number> {
     const queue = readQueue();
     if (queue.length === 0) return 0;
@@ -68,9 +74,16 @@ export async function flushQueue(): Promise<number> {
 
     for (const checkout of queue) {
         try {
-            const res = await fetch('/api/v1/pos/transactions/sync', {
+            const headers: Record<string, string> = {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+            };
+            const token = xsrfToken();
+            if (token) headers['X-XSRF-TOKEN'] = token;
+
+            const res = await fetch('/pos/sync', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                headers,
                 body: JSON.stringify(checkout),
             });
 
