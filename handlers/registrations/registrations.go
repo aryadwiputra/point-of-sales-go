@@ -85,6 +85,14 @@ func Store(r *web.Request) *web.Response {
 			return err
 		}
 
+		if err := model.Create(ctx, &models.TenantMembership{
+			TenantID:  tenant.ID,
+			UserID:    user.ID,
+			IsDefault: true,
+		}); err != nil {
+			return err
+		}
+
 		return model.AttachWith(ctx, &user, "outlets", map[int64]db.Values{
 			outlet.ID: {"is_default": true},
 		})

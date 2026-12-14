@@ -1,0 +1,139 @@
+package actions
+
+import (
+	"context"
+	"fmt"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/str"
+
+	"app/models"
+)
+
+// SyncLine is one product line replayed from an offline POS device.
+type SyncLine struct {
+	ProductID int64
+	Qty       int
+	Price     int64
+	Note      *string
+}
+
+// SyncCheckout replays one offline checkout: the client sends its cart lines
+// and payment, and the server creates the transaction, details, and tender
+// without touching the server-side cart. client_uuid makes replay idempotent:
+// a second sync of the same uuid returns the existing transaction.
+type SyncCheckout struct {
+	TenantID      int64
+	CashierID     int64
+	ClientUUID    string
+	Lines         []SyncLine
+	PaymentMethod string
+	Tendered      int64
+	Note          *string
+	OrderType     string
+}
+
+func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) {
+	var transaction *models.Transaction
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		existing, err := model.Query[models.Transaction]().
+			WhereEq("tenant_id", in.TenantID).
+			WhereEq("client_uuid", in.ClientUUID).
+			First(ctx)
+		if err == nil && existing.ID != 0 {
+			transaction = &existing
+
+			return nil
+		}
+
+		shift, err := openShiftFor(ctx, in.CashierID)
+		if err != nil {
+			return err
+		}
+
+		var total int64
+		for _, line := range in.Lines {
+			total += int64(line.Qty) * line.Price
+		}
+		if total == 0 {
+			return fmt.Errorf("transaksi kosong")
+		}
+
+		paymentMethod := in.PaymentMethod
+		if paymentMethod == "" {
+			paymentMethod = "cash"
+		}
+		paymentStatus := "paid"
+		if paymentMethod == "bank_transfer" || isGateway(paymentMethod) {
+			paymentStatus = "pending"
+		}
+
+		var change int64
+		if paymentMethod == "cash" {
+			if in.Tendered < total {
+				return fmt.Errorf("uang tunai kurang dari total belanja")
+			}
+			change = in.Tendered - total
+		}
+
+		transaction = &models.Transaction{
+			TenantID:       in.TenantID,
+			CashierID:      in.CashierID,
+			CashierShiftID: &shift.ID,
+			Invoice:        "TRX-" + str.Random(10),
+			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
+			Change:         change,
+			GrandTotal:     total,
+			PaymentMethod:  paymentMethod,
+			PaymentStatus:  paymentStatus,
+			OrderType:      orderType(in.OrderType),
+			Note:           in.Note,
+			ClientUUID:     &in.ClientUUID,
+		}
+		if err := model.Create(ctx, transaction); err != nil {
+			return err
+		}
+
+		for _, line := range in.Lines {
+			detail := models.TransactionDetail{
+				TenantID:      in.TenantID,
+				TransactionID: transaction.ID,
+				ProductID:     line.ProductID,
+				Qty:           line.Qty,
+				Price:         line.Price,
+				Note:          line.Note,
+			}
+			if err := model.Create(ctx, &detail); err != nil {
+				return err
+			}
+		}
+
+		paidAt := date.Now(ctx)
+		tender := models.TransactionTender{
+			TenantID:      in.TenantID,
+			TransactionID: transaction.ID,
+			Method:        paymentMethod,
+			Amount:        total,
+			PaymentStatus: paymentStatus,
+		}
+		if paymentMethod == "cash" {
+			cash := in.Tendered
+			tender.CashReceived = &cash
+			tender.Change = change
+			tender.PaidAt = &paidAt
+		}
+		if err := model.Create(ctx, &tender); err != nil {
+			return err
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return transaction, nil
+}

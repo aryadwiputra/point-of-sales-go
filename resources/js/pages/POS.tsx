@@ -1,4 +1,6 @@
 import { Head, useForm, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { enqueue, flushQueue, isOnline, newClientUUID, readQueue } from '../offline';
 
 interface Product {
     id: number;
@@ -12,6 +14,7 @@ interface CartLine {
     product_id: number;
     qty: number;
     price: number;
+    note?: string | null;
 }
 
 interface Shift {
@@ -32,9 +35,26 @@ const rupiah = (value: number) =>
 export default function POS({ products, carts, shift, gatewayReady }: Props) {
     const add = useForm({ product_id: 0, qty: 1 });
     const update = useForm({ cart_id: 0, qty: 1 });
-    const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store' });
+    const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store', client_uuid: '' });
 
     const total = carts.reduce((sum, line) => sum + line.qty * line.price, 0);
+
+    const [pendingCount, setPendingCount] = useState(() => readQueue().length);
+
+    // Flush queued offline checkouts when the device is (back) online and
+    // whenever this page mounts.
+    useEffect(() => {
+        if (!isOnline()) return;
+
+        flushQueue().then(() => setPendingCount(readQueue().length));
+
+        const onOnline = () => {
+            flushQueue().then(() => setPendingCount(readQueue().length));
+        };
+        window.addEventListener('online', onOnline);
+
+        return () => window.removeEventListener('online', onOnline);
+    }, []);
 
     return (
         <>
@@ -64,7 +84,14 @@ export default function POS({ products, carts, shift, gatewayReady }: Props) {
                 </div>
 
                 <div className="rounded-lg border p-4">
-                    <h2 className="text-sm font-medium">Keranjang</h2>
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-sm font-medium">Keranjang</h2>
+                        {pendingCount > 0 && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                                {pendingCount} menunggu sinkron
+                            </span>
+                        )}
+                    </div>
                     <ul className="mt-3 space-y-2">
                         {carts.map((line) => (
                             <li key={line.id} className="flex items-center justify-between gap-2 text-sm">
@@ -94,7 +121,29 @@ export default function POS({ products, carts, shift, gatewayReady }: Props) {
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 checkout.setData('tendered', total);
-                                checkout.post('/pos/checkout');
+
+                                if (isOnline()) {
+                                    checkout.setData('client_uuid', newClientUUID());
+                                    checkout.post('/pos/checkout');
+
+                                    return;
+                                }
+
+                                // Offline: queue the checkout for the next flush.
+                                enqueue({
+                                    client_uuid: newClientUUID(),
+                                    lines: carts.map((line) => ({
+                                        product_id: line.product_id,
+                                        qty: line.qty,
+                                        price: line.price,
+                                        note: line.note ?? null,
+                                    })),
+                                    payment_method: checkout.data.payment_method,
+                                    tendered: checkout.data.tendered,
+                                    note: checkout.data.note ?? null,
+                                    order_type: checkout.data.order_type,
+                                });
+                                setPendingCount(readQueue().length);
                             }}
                         >
                             <select

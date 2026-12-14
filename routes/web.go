@@ -53,6 +53,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(tenants.Resolve))
 	app.Get("/dashboard", dashboard.Show).Name("dashboard")
+	app.Get("/switch-tenant/{tenant}", dashboard.SwitchTenant).Name("tenant.switch")
 
 	app.Get("/pos", pos.Show).Name("pos")
 	app.Post("/pos/cart", pos.AddToCart).Name("pos.cart")

@@ -1,0 +1,90 @@
+export interface SyncLine {
+    product_id: number;
+    qty: number;
+    price: number;
+    note?: string | null;
+}
+
+export interface QueuedCheckout {
+    client_uuid: string;
+    lines: SyncLine[];
+    payment_method: string;
+    tendered: number;
+    note?: string | null;
+    order_type: string;
+}
+
+const KEY = 'pos.pending_transactions';
+
+export function readQueue(): QueuedCheckout[] {
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return [];
+
+        return JSON.parse(raw) as QueuedCheckout[];
+    } catch {
+        return [];
+    }
+}
+
+function writeQueue(queue: QueuedCheckout[]) {
+    try {
+        localStorage.setItem(KEY, JSON.stringify(queue));
+    } catch {
+        // Storage full or unavailable: the queue degrades to in-memory only.
+    }
+}
+
+export function enqueue(checkout: QueuedCheckout): QueuedCheckout[] {
+    const queue = readQueue();
+    queue.push(checkout);
+    writeQueue(queue);
+
+    return queue;
+}
+
+export function isOnline(): boolean {
+    return navigator.onLine;
+}
+
+export function newClientUUID(): string {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+// flushQueue posts every queued checkout to the sync endpoint. A transaction
+// already applied server-side is returned unchanged (client_uuid is
+// idempotent), so flushing is safe to repeat. It returns the number flushed
+// and writes back the remainder.
+export async function flushQueue(): Promise<number> {
+    const queue = readQueue();
+    if (queue.length === 0) return 0;
+
+    let flushed = 0;
+    const remaining: QueuedCheckout[] = [];
+
+    for (const checkout of queue) {
+        try {
+            const res = await fetch('/api/v1/pos/transactions/sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify(checkout),
+            });
+
+            if (res.ok) {
+                flushed += 1;
+            } else {
+                remaining.push(checkout);
+            }
+        } catch {
+            remaining.push(checkout);
+        }
+    }
+
+    writeQueue(remaining);
+
+    return flushed;
+}

@@ -48,6 +48,20 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			return err
 		}
 
+		// Offline sync replays a transaction whose client_uuid was already
+		// applied: return the existing one instead of checking out again.
+		if in.ClientUUID != nil {
+			existing, err := model.Query[models.Transaction]().
+				WhereEq("tenant_id", shift.TenantID).
+				WhereEq("client_uuid", *in.ClientUUID).
+				First(ctx)
+			if err == nil && existing.ID != 0 {
+				result = &Result{Transaction: &existing}
+
+				return nil
+			}
+		}
+
 		carts, err := model.Query[models.Cart]().
 			WhereEq("cashier_id", in.CashierID).
 			WhereNull("hold_id").

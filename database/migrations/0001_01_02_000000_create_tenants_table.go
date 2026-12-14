@@ -76,3 +76,17 @@ func createUserOutletsTable(ctx context.Context) error {
 		table.Unique("user_id", "outlet_id")
 	})
 }
+
+// createTenantMembershipsTable adds tenant-scoped membership to user_outlets:
+// one user may belong to several tenants, and Resolve picks the active one
+// from the session.
+func createTenantMembershipsTable(ctx context.Context) error {
+	return schema.Create(ctx, "tenant_memberships", func(table *schema.Blueprint) {
+		table.ID()
+		table.ForeignID("tenant_id").Constrained().CascadeOnDelete()
+		table.ForeignID("user_id").Constrained().CascadeOnDelete()
+		table.Boolean("is_default").Default(false)
+		table.Timestamps()
+		table.Unique("tenant_id", "user_id")
+	})
+}

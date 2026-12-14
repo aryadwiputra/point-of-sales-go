@@ -70,5 +70,13 @@ func share(r *web.Request) (inertia.Props, error) {
 
 			return tenant, nil
 		}),
+		"memberships": inertia.Lazy(func(ctx context.Context) ([]models.TenantMembership, error) {
+			user := models.CurrentUser(ctx)
+			if user == nil {
+				return nil, nil
+			}
+
+			return tenants.ForUser(ctx, user)
+		}),
 	}, nil
 }

@@ -129,6 +129,14 @@ func seedTenantPosData(ctx context.Context, tenantID int64) error {
 		return err
 	}
 
+	if err := model.Create(ctx, &models.TenantMembership{
+		TenantID:  tenantID,
+		UserID:    cashier.ID,
+		IsDefault: true,
+	}); err != nil {
+		return err
+	}
+
 	for _, p := range []struct {
 		name  string
 		sku   string

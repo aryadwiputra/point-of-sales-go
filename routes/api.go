@@ -1,6 +1,8 @@
 package routes
 
 import (
+	"fmt"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -8,9 +10,11 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/apitokens"
 	"app/handlers/webhooks"
 	"app/models"
+	"app/tenants"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
@@ -27,6 +31,12 @@ func API(route *routing.Router, cfg *config.Config) {
 	v1.Get("/me", me)
 	v1.Get("/products", productList)
 	v1.Get("/customers", customerList)
+
+	// Sync serves both browser sessions and token-authenticated devices, so
+	// it resolves the user from the session first, then the Bearer token.
+	route.Prefix("/v1").
+		Post("/pos/transactions/sync", SyncTransactions).
+		Middleware(auth.Via(apitokens.SessionOrToken))
 }
 
 func version(*web.Request) *web.Response {
@@ -81,4 +91,80 @@ func customerList(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(map[string]any{"data": customers})
+}
+
+type syncPayload struct {
+	ClientUUID string `json:"client_uuid"`
+	Lines      []struct {
+		ProductID int64   `json:"product_id"`
+		Qty       int     `json:"qty"`
+		Price     int64   `json:"price"`
+		Note      *string `json:"note"`
+	} `json:"lines"`
+	PaymentMethod string  `json:"payment_method"`
+	Tendered      int64   `json:"tendered"`
+	Note          *string `json:"note"`
+	OrderType     string  `json:"order_type"`
+}
+
+// SyncTransactions replays one offline checkout sent by a POS device. It is
+// idempotent on client_uuid: a retried sync returns the existing transaction.
+// The user may come from the session (the browser flushes with its login) or
+// from the Bearer token (a device token).
+func SyncTransactions(r *web.Request) *web.Response {
+	user := models.CurrentUser(r)
+	if user == nil {
+		var err error
+		user, err = apitokens.User(r)
+		if err != nil || user == nil {
+			return web.Abort(401)
+		}
+	}
+
+	form, err := r.Validate[syncPayload]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if form.ClientUUID == "" {
+		return web.Fail(fmt.Errorf("client_uuid wajib diisi"))
+	}
+
+	// API routes are stateless: no Resolve middleware set the tenant. Fall
+	// back to the user's tenant, or their default membership.
+	tenantID := user.TenantID
+	if tenantID == nil {
+		membership, err := tenants.ForUser(r.Context(), user)
+		if err != nil || len(membership) == 0 {
+			return web.Abort(403)
+		}
+
+		tenantID = &membership[0].TenantID
+	}
+
+	lines := make([]actions.SyncLine, 0, len(form.Lines))
+	for _, line := range form.Lines {
+		lines = append(lines, actions.SyncLine{
+			ProductID: line.ProductID,
+			Qty:       line.Qty,
+			Price:     line.Price,
+			Note:      line.Note,
+		})
+	}
+
+	transaction, err := actions.RunSync(r, actions.SyncCheckout{
+		TenantID:      *tenantID,
+		CashierID:     user.ID,
+		ClientUUID:    form.ClientUUID,
+		Lines:         lines,
+		PaymentMethod: form.PaymentMethod,
+		Tendered:      form.Tendered,
+		Note:          form.Note,
+		OrderType:     form.OrderType,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{"data": transaction})
 }
