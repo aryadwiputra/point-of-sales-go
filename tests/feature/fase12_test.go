@@ -854,3 +854,161 @@ func TestWhatsAppSettings(t *testing.T) {
 			props.Equals("status.connected", true)
 		})
 }
+
+// TestSalesReturnDraftAndComplete checks a sales return: the draft validates
+// against the remaining returnable qty, and completing it restocks the item
+// and issues a store credit.
+func TestSalesReturnDraftAndComplete(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Return Admin"},
+		"email":       {"sr@example.com"},
+		"tenant_name": {"SR Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "SR Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "sr@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	customer := models.Customer{TenantID: tenant.ID, Name: "Pelanggan Retur"}
+	if err := model.Create(client.Context(), &customer); err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Kopi Retur", Price: 10000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Open a shift and sell 2 units so there is a transaction to return.
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"2"},
+	}).AssertRedirect("/pos")
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"20000"},
+		"customer_id":    {itoa9(customer.ID)},
+	}).AssertRedirectContains("/transactions/")
+
+	transaction, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	detail, err := model.Query[models.TransactionDetail]().
+		WhereEq("transaction_id", transaction.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Seed stock so the restock is visible.
+	stockRow := models.ProductWarehouse{
+		TenantID:    tenant.ID,
+		ProductID:   product.ID,
+		WarehouseID: warehouse.ID,
+		Stock:       5,
+	}
+	if err := model.Create(client.Context(), &stockRow); err != nil {
+		t.Fatal(err)
+	}
+
+	// Draft a store-credit return of 1 unit.
+	doc, err := actions.CreateSalesReturn(client.Context(), actions.CreateReturnInput{
+		TenantID:      tenant.ID,
+		TransactionID: transaction.ID,
+		CustomerID:    &customer.ID,
+		ReturnType:    "store_credit",
+		Lines: []actions.ReturnLine{
+			{TransactionDetailID: detail.ID, QtyReturn: 1, ReturnReason: "rusak", Restock: true},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Status != "draft" {
+		t.Fatalf("expected draft, got %s", doc.Status)
+	}
+	if doc.TotalReturnAmount != 10000 {
+		t.Fatalf("expected total 10000, got %d", doc.TotalReturnAmount)
+	}
+
+	// Complete it: restock + store credit.
+	completed, err := actions.CompleteSalesReturn(client.Context(), actions.CompleteReturnInput{
+		TenantID:      tenant.ID,
+		SalesReturnID: doc.ID,
+		ActorID:       admin.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if completed.Status != "completed" {
+		t.Fatalf("expected completed, got %s", completed.Status)
+	}
+	if completed.CreditedAmount != 10000 {
+		t.Fatalf("expected credited 10000, got %d", completed.CreditedAmount)
+	}
+
+	stock, err := model.Query[models.ProductWarehouse]().
+		WhereEq("product_id", product.ID).
+		WhereEq("warehouse_id", warehouse.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stock.Stock != 6 {
+		t.Fatalf("expected stock 6 after restock, got %d", stock.Stock)
+	}
+
+	credit, err := model.Query[models.CustomerCredit]().
+		WhereEq("customer_id", customer.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if credit.Balance != 10000 || credit.SalesReturnID == nil || *credit.SalesReturnID != doc.ID {
+		t.Fatalf("expected credit 10000 linked to return, got %d", credit.Balance)
+	}
+
+	// A second return of more than the remaining qty fails.
+	_, err = actions.CreateSalesReturn(client.Context(), actions.CreateReturnInput{
+		TenantID:      tenant.ID,
+		TransactionID: transaction.ID,
+		ReturnType:    "refund_cash",
+		Lines: []actions.ReturnLine{
+			{TransactionDetailID: detail.ID, QtyReturn: 5, ReturnReason: "kelebihan", Restock: false},
+		},
+	})
+	if err == nil {
+		t.Fatal("expected an over-remaining return to fail")
+	}
+}

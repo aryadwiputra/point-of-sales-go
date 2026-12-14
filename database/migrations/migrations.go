@@ -27,4 +27,5 @@ var All = []db.Migration{
 	{Name: "0001_12_00_000000_repoint_transaction_customer_fk", Run: repointTransactionCustomerFK},
 	{Name: "0001_13_00_000000_create_complex_pricing_tables", Run: createComplexPricingTables},
 	{Name: "0001_14_00_000000_create_audit_logs_table", Run: createAuditLogTable},
+	{Name: "0001_15_00_000000_create_sales_return_tables", Run: createSalesReturnTables},
 }
