@@ -1,0 +1,43 @@
+{
+    "dashboard": {
+        "title": "Dashboard",
+        "switch_tenant": "Switch tenant",
+        "no_tenants": "No tenants yet."
+    },
+    "pos": {
+        "title": "POS",
+        "cart": "Cart",
+        "pending_sync": "{{count}} pending sync",
+        "empty_cart": "Cart is empty.",
+        "total": "Total",
+        "payment_method": "Payment method",
+        "cash": "Cash",
+        "bank_transfer": "Bank transfer",
+        "qris": "QRIS",
+        "midtrans": "Midtrans",
+        "xendit": "Xendit",
+        "cash_received": "Cash received",
+        "customer_optional": "Customer (optional)",
+        "walk_in": "— walk-in —",
+        "member": "(member)",
+        "credit_suffix": "(credit {{amount}})",
+        "use_credit": "Use customer credit",
+        "checkout": "Checkout",
+        "shift_not_open": "No open cashier shift.",
+        "options_available": "options available",
+        "modifiers_title": "{{product}} — options",
+        "choose_max": "(choose up to {{max}})",
+        "selected": "{{count}} options selected",
+        "no_options": "no options",
+        "add": "Add",
+        "close": "close",
+        "modifier_suffix": "+{{amount}}"
+    },
+    "common": {
+        "rupiah": "{{amount}}"
+    },
+    "shift": {
+        "open": "Open shift",
+        "close": "Close shift"
+    }
+}

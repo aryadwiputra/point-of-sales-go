@@ -1,0 +1,43 @@
+{
+    "dashboard": {
+        "title": "Dashboard",
+        "switch_tenant": "Ganti tenant",
+        "no_tenants": "Belum ada tenant."
+    },
+    "pos": {
+        "title": "Kasir",
+        "cart": "Keranjang",
+        "pending_sync": "{{count}} menunggu sinkron",
+        "empty_cart": "Keranjang kosong.",
+        "total": "Total",
+        "payment_method": "Metode bayar",
+        "cash": "Tunai",
+        "bank_transfer": "Transfer bank",
+        "qris": "QRIS",
+        "midtrans": "Midtrans",
+        "xendit": "Xendit",
+        "cash_received": "Uang diterima",
+        "customer_optional": "Pelanggan (opsional)",
+        "walk_in": "— walk-in —",
+        "member": "(member)",
+        "credit_suffix": "(kredit {{amount}})",
+        "use_credit": "Pakai kredit pelanggan",
+        "checkout": "Checkout",
+        "shift_not_open": "Shift kasir belum dibuka.",
+        "options_available": "opsi tersedia",
+        "modifiers_title": "{{product}} — opsi",
+        "choose_max": "(pilih maks {{max}})",
+        "selected": "{{count}} opsi dipilih",
+        "no_options": "tanpa opsi",
+        "add": "Tambah",
+        "close": "tutup",
+        "modifier_suffix": "+{{amount}}"
+    },
+    "common": {
+        "rupiah": "{{amount}}"
+    },
+    "shift": {
+        "open": "Buka shift",
+        "close": "Tutup shift"
+    }
+}

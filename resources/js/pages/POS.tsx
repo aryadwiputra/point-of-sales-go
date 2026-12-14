@@ -1,5 +1,6 @@
 import { Head, useForm, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { enqueue, flushQueue, isOnline, newClientUUID, readQueue } from '../offline';
 
 interface ModifierOption {
@@ -87,6 +88,8 @@ function groupsFor(productGroups: ProductModifierGroup[], productId: number, gro
 }
 
 export default function POS({ products, carts, modifierGroups, productGroups, customers, creditByCustomer = {}, shift, gatewayReady }: Props) {
+    const { t } = useTranslation();
+
     const add = useForm({ product_id: 0, qty: 1, modifiers: [] as { modifier_id: number; modifier_group_id: number }[] });
     const update = useForm({ cart_id: 0, qty: 1 });
     const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store', client_uuid: '', customer_id: null as number | null, use_credit: false });
@@ -162,11 +165,11 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
     return (
         <>
-            <Head title="POS" />
+            <Head title={t('pos.title')} />
             <div className="grid min-h-screen grid-cols-3 gap-4 p-6">
                 <div className="col-span-2">
-                    <h1 className="text-xl font-medium">Kasir</h1>
-                    {!shift && <p className="mt-2 text-sm text-red-500">Shift kasir belum dibuka.</p>}
+                    <h1 className="text-xl font-medium">{t('pos.title')}</h1>
+                    {!shift && <p className="mt-2 text-sm text-red-500">{t('pos.shift_not_open')}</p>}
                     <div className="mt-4 grid grid-cols-3 gap-3">
                         {products.map((product) => {
                             const hasGroups = groupsFor(productGroups, product.id, modifierGroups).length > 0;
@@ -181,7 +184,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 >
                                     <div className="text-sm font-medium">{product.name}</div>
                                     <div className="text-xs text-zinc-500">{rupiah(product.price)}</div>
-                                    {hasGroups && <div className="mt-1 text-xs text-zinc-400">opsi tersedia</div>}
+                                    {hasGroups && <div className="mt-1 text-xs text-zinc-400">{t('pos.options_available')}</div>}
                                 </button>
                             );
                         })}
@@ -190,10 +193,10 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
                 <div className="rounded-lg border p-4">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-medium">Keranjang</h2>
+                        <h2 className="text-sm font-medium">{t('pos.cart')}</h2>
                         {pendingCount > 0 && (
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-                                {pendingCount} menunggu sinkron
+                                {t('pos.pending_sync', { count: pendingCount })}
                             </span>
                         )}
                     </div>
@@ -224,33 +227,33 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 <span className="w-24 text-right">{rupiah(line.qty * line.price)}</span>
                             </li>
                         ))}
-                        {carts.length === 0 && <li className="text-sm text-zinc-500">Keranjang kosong.</li>}
+                        {carts.length === 0 && <li className="text-sm text-zinc-500">{t('pos.empty_cart')}</li>}
                     </ul>
 
                     <div className="mt-4 space-y-2 border-t pt-3 text-sm">
                         <div className="flex justify-between font-medium">
-                            <span>Total</span>
+                            <span>{t('pos.total')}</span>
                             <span>{rupiah(total)}</span>
                         </div>
 
                         <label className="block">
-                            <span className="text-xs text-zinc-500">Metode bayar</span>
+                            <span className="text-xs text-zinc-500">{t('pos.payment_method')}</span>
                             <select
                                 className="mt-1 w-full rounded border p-2"
                                 value={checkout.data.payment_method}
                                 onChange={(event) => checkout.setData('payment_method', event.target.value)}
                             >
-                                <option value="cash">Tunai</option>
-                                <option value="bank_transfer">Transfer bank</option>
-                                {gatewayReady && <option value="qris">QRIS</option>}
-                                {gatewayReady && <option value="midtrans">Midtrans</option>}
-                                {gatewayReady && <option value="xendit">Xendit</option>}
+                                <option value="cash">{t('pos.cash')}</option>
+                                <option value="bank_transfer">{t('pos.bank_transfer')}</option>
+                                {gatewayReady && <option value="qris">{t('pos.qris')}</option>}
+                                {gatewayReady && <option value="midtrans">{t('pos.midtrans')}</option>}
+                                {gatewayReady && <option value="xendit">{t('pos.xendit')}</option>}
                             </select>
                         </label>
 
                         {checkout.data.payment_method === 'cash' && (
                             <label className="block">
-                                <span className="text-xs text-zinc-500">Uang diterima</span>
+                                <span className="text-xs text-zinc-500">{t('pos.cash_received')}</span>
                                 <input
                                     type="number"
                                     className="mt-1 w-full rounded border p-2"
@@ -262,7 +265,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
                         {customers.length > 0 && (
                             <label className="block">
-                                <span className="text-xs text-zinc-500">Pelanggan (opsional)</span>
+                                <span className="text-xs text-zinc-500">{t('pos.customer_optional')}</span>
                                 <select
                                     className="mt-1 w-full rounded border p-2"
                                     value={checkout.data.customer_id ?? ''}
@@ -270,15 +273,15 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                         checkout.setData('customer_id', event.target.value ? Number(event.target.value) : null)
                                     }
                                 >
-                                    <option value="">— walk-in —</option>
+                                    <option value="">{t('pos.walk_in')}</option>
                                     {customers.map((customer) => {
                                         const credit = creditByCustomer[String(customer.id)] ?? 0;
 
                                         return (
                                             <option key={customer.id} value={customer.id}>
                                                 {customer.name}
-                                                {customer.is_loyalty_member ? ' (member)' : ''}
-                                                {credit > 0 ? ` (kredit ${rupiah(credit)})` : ''}
+                                                {customer.is_loyalty_member ? t('pos.member') : ''}
+                                                {credit > 0 ? t('pos.credit_suffix', { amount: rupiah(credit) }) : ''}
                                             </option>
                                         );
                                     })}
@@ -293,7 +296,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                     checked={checkout.data.use_credit}
                                     onChange={(event) => checkout.setData('use_credit', event.target.checked)}
                                 />
-                                Pakai kredit pelanggan
+                                {t('pos.use_credit')}
                             </label>
                         )}
 
@@ -306,7 +309,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 checkout.post('/pos/checkout');
                             }}
                         >
-                            Checkout
+                            {t('pos.checkout')}
                         </button>
                     </div>
                 </div>
@@ -321,7 +324,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 <span className="ml-1 text-xs text-zinc-500">{rupiah(pickerProductData?.price ?? 0)}</span>
                             </h3>
                             <button type="button" className="text-xs text-zinc-500" onClick={() => setPickerProduct(null)}>
-                                tutup
+                                {t('pos.close')}
                             </button>
                         </div>
 
@@ -329,7 +332,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                             <div key={group.id} className="mt-3">
                                 <div className="text-xs font-medium text-zinc-600">
                                     {group.name}
-                                    {group.max_select > 1 ? ` (pilih maks ${group.max_select})` : ''}
+                                    {group.max_select > 1 ? t('pos.choose_max', { max: group.max_select }) : ''}
                                 </div>
                                 <div className="mt-1 flex flex-wrap gap-1">
                                     {group.modifiers
@@ -345,7 +348,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                                     onClick={() => toggleOption(group, option)}
                                                 >
                                                     {option.name}
-                                                    {option.price_delta !== 0 ? ` (+${rupiah(option.price_delta)})` : ''}
+                                                    {option.price_delta !== 0 ? ` (${t('pos.modifier_suffix', { amount: rupiah(option.price_delta) })})` : ''}
                                                 </button>
                                             );
                                         })}
@@ -355,7 +358,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
 
                         <div className="mt-4 flex items-center justify-between border-t pt-3">
                             <span className="text-xs text-zinc-500">
-                                {picked.length > 0 ? `${picked.length} opsi dipilih` : 'tanpa opsi'}
+                                {picked.length > 0 ? t('pos.selected', { count: picked.length }) : t('pos.no_options')}
                                 {pickerDelta !== 0 && ` (+${rupiah(pickerDelta)})`}
                             </span>
                             <button
@@ -363,7 +366,7 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                 className="rounded-lg bg-zinc-900 px-3 py-1.5 text-sm text-white"
                                 onClick={confirmPicker}
                             >
-                                Tambah
+                                {t('pos.add')}
                             </button>
                         </div>
                     </div>
