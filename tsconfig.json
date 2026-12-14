@@ -10,7 +10,10 @@
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
-        "types": ["vite/client", "node"],
+        "resolveJsonModule": true,
+        "noImplicitAny": false,
+        "strictNullChecks": false,
+        "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"],
         "paths": {
             "@/*": ["./resources/js/*"]
         }
