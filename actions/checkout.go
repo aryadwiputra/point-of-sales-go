@@ -31,6 +31,7 @@ type Checkout struct {
 	OrderType     string
 	ClientUUID    *string
 	CustomerID    *int64 // loyalty member the checkout belongs to, for pricing scope
+	UseCredit     bool   // draw the customer's store credit against the total
 }
 
 type Result struct {
@@ -108,6 +109,20 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 
 		total = pricingResult.SubtotalAfter
 
+		// Store credit pays part of the total when requested.
+		creditUsed := int64(0)
+		if in.UseCredit && in.CustomerID != nil {
+			creditUsed, err = RedeemCredit(ctx, *in.CustomerID, total)
+			if err != nil {
+				return err
+			}
+
+			total -= creditUsed
+			if total < 0 {
+				total = 0
+			}
+		}
+
 		paymentMethod := in.PaymentMethod
 		if paymentMethod == "" {
 			paymentMethod = "cash"
@@ -134,6 +149,7 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
 			Change:         change,
 			Discount:       pricingResult.DiscountTotal,
+			CreditUsed:     creditUsed,
 			GrandTotal:     total,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,

@@ -65,6 +65,20 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	// Store credit per customer: the POS offers the customer their balance.
+	credits, err := model.Query[models.CustomerCredit]().
+		WhereEq("tenant_id", tenant.ID).
+		Where("balance", ">", 0).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	creditByCustomer := map[int64]int64{}
+	for _, credit := range credits {
+		creditByCustomer[credit.CustomerID] += credit.Balance
+	}
+
 	shift, _ := openShift(r, user.ID)
 
 	var gatewayReady bool
@@ -75,13 +89,14 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("POS", inertia.Props{
-		"products":       products,
-		"carts":          carts,
-		"modifierGroups": groups,
-		"productGroups":  productGroups,
-		"customers":      customers,
-		"shift":          shift,
-		"gatewayReady":   gatewayReady,
+		"products":         products,
+		"carts":            carts,
+		"modifierGroups":   groups,
+		"productGroups":    productGroups,
+		"customers":        customers,
+		"creditByCustomer": creditByCustomer,
+		"shift":            shift,
+		"gatewayReady":     gatewayReady,
 	})
 }
 
@@ -150,6 +165,7 @@ func Checkout(r *web.Request) *web.Response {
 		OrderType:     form.OrderType,
 		ClientUUID:    form.ClientUUID,
 		CustomerID:    form.CustomerID,
+		UseCredit:     form.UseCredit,
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -165,6 +181,7 @@ type CheckoutForm struct {
 	OrderType     string  `json:"order_type"`
 	ClientUUID    *string `json:"client_uuid"`
 	CustomerID    *int64  `json:"customer_id"`
+	UseCredit     bool    `json:"use_credit"`
 }
 
 func openShift(r *web.Request, cashierID int64) (*models.CashierShift, error) {

@@ -106,6 +106,7 @@ type syncPayload struct {
 	Note          *string `json:"note"`
 	OrderType     string  `json:"order_type"`
 	CustomerID    *int64  `json:"customer_id"`
+	UseCredit     bool    `json:"use_credit"`
 }
 
 // SyncTransactions replays one offline checkout sent by a POS device. It is
@@ -163,6 +164,7 @@ func SyncTransactions(r *web.Request) *web.Response {
 		Note:          form.Note,
 		OrderType:     form.OrderType,
 		CustomerID:    form.CustomerID,
+		UseCredit:     form.UseCredit,
 	})
 	if err != nil {
 		return web.Fail(err)

@@ -34,6 +34,7 @@ type SyncCheckout struct {
 	Note          *string
 	OrderType     string
 	CustomerID    *int64
+	UseCredit     bool
 }
 
 func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) {
@@ -92,6 +93,20 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 
 		total = pricingResult.SubtotalAfter
 
+		// Store credit pays part of the total when requested.
+		creditUsed := int64(0)
+		if in.UseCredit && in.CustomerID != nil {
+			creditUsed, err = RedeemCredit(ctx, *in.CustomerID, total)
+			if err != nil {
+				return err
+			}
+
+			total -= creditUsed
+			if total < 0 {
+				total = 0
+			}
+		}
+
 		paymentMethod := in.PaymentMethod
 		if paymentMethod == "" {
 			paymentMethod = "cash"
@@ -117,6 +132,7 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			Cash:           tenderedCash(paymentMethod, in.Tendered, total),
 			Change:         change,
 			Discount:       pricingResult.DiscountTotal,
+			CreditUsed:     creditUsed,
 			GrandTotal:     total,
 			PaymentMethod:  paymentMethod,
 			PaymentStatus:  paymentStatus,

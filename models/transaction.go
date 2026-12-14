@@ -15,6 +15,7 @@ type Transaction struct {
 	Cash             int64     `json:"cash" db:",default"`
 	Change           int64     `json:"change" db:",default"`
 	Discount         int64     `json:"discount" db:",default"`
+	CreditUsed       int64     `json:"credit_used" db:",default"`
 	GrandTotal       int64     `json:"grand_total" db:",default"`
 	PaymentMethod    string    `json:"payment_method" db:",default"`
 	PaymentStatus    string    `json:"payment_status" db:",default"`

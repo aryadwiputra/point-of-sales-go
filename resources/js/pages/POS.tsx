@@ -69,6 +69,7 @@ interface Props {
     modifierGroups: ModifierGroup[];
     productGroups: ProductModifierGroup[];
     customers: Customer[];
+    creditByCustomer?: Record<string, number>;
     shift: Shift | null;
     gatewayReady?: boolean;
 }
@@ -85,10 +86,10 @@ function groupsFor(productGroups: ProductModifierGroup[], productId: number, gro
     return groups.filter((group) => ids.includes(group.id));
 }
 
-export default function POS({ products, carts, modifierGroups, productGroups, customers, shift, gatewayReady }: Props) {
+export default function POS({ products, carts, modifierGroups, productGroups, customers, creditByCustomer = {}, shift, gatewayReady }: Props) {
     const add = useForm({ product_id: 0, qty: 1, modifiers: [] as { modifier_id: number; modifier_group_id: number }[] });
     const update = useForm({ cart_id: 0, qty: 1 });
-    const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store', client_uuid: '', customer_id: null as number | null });
+    const checkout = useForm({ payment_method: 'cash', tendered: 0, note: null as string | null, order_type: 'in_store', client_uuid: '', customer_id: null as number | null, use_credit: false });
 
     const total = carts.reduce((sum, line) => sum + line.qty * line.price, 0);
 
@@ -270,13 +271,29 @@ export default function POS({ products, carts, modifierGroups, productGroups, cu
                                     }
                                 >
                                     <option value="">— walk-in —</option>
-                                    {customers.map((customer) => (
-                                        <option key={customer.id} value={customer.id}>
-                                            {customer.name}
-                                            {customer.is_loyalty_member ? ' (member)' : ''}
-                                        </option>
-                                    ))}
+                                    {customers.map((customer) => {
+                                        const credit = creditByCustomer[String(customer.id)] ?? 0;
+
+                                        return (
+                                            <option key={customer.id} value={customer.id}>
+                                                {customer.name}
+                                                {customer.is_loyalty_member ? ' (member)' : ''}
+                                                {credit > 0 ? ` (kredit ${rupiah(credit)})` : ''}
+                                            </option>
+                                        );
+                                    })}
                                 </select>
+                            </label>
+                        )}
+
+                        {checkout.data.customer_id !== null && (creditByCustomer[String(checkout.data.customer_id)] ?? 0) > 0 && (
+                            <label className="flex items-center gap-2 text-xs">
+                                <input
+                                    type="checkbox"
+                                    checked={checkout.data.use_credit}
+                                    onChange={(event) => checkout.setData('use_credit', event.target.checked)}
+                                />
+                                Pakai kredit pelanggan
                             </label>
                         )}
 

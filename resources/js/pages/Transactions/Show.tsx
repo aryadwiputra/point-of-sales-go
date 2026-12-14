@@ -22,6 +22,8 @@ interface Transaction {
     id: number;
     invoice: string;
     grand_total: number;
+    discount: number;
+    credit_used: number;
     cash: number;
     change: number;
     payment_method: string;
@@ -57,6 +59,18 @@ export default function Show({ transaction, details, tenders }: Props) {
                                 <td className="py-2 text-right">{rupiah(detail.qty * detail.price)}</td>
                             </tr>
                         ))}
+                        {transaction.discount > 0 && (
+                            <tr>
+                                <td className="py-2 text-zinc-500">Diskon</td>
+                                <td className="py-2 text-right">-{rupiah(transaction.discount)}</td>
+                            </tr>
+                        )}
+                        {transaction.credit_used > 0 && (
+                            <tr>
+                                <td className="py-2 text-zinc-500">Kredit pelanggan</td>
+                                <td className="py-2 text-right">-{rupiah(transaction.credit_used)}</td>
+                            </tr>
+                        )}
                         <tr className="font-medium">
                             <td className="py-2">Total</td>
                             <td className="py-2 text-right">{rupiah(transaction.grand_total)}</td>

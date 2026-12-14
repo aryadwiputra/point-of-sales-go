@@ -202,3 +202,94 @@ func stockFor(t *testing.T, client *laraveltest.Client, productID, warehouseID i
 
 	return row.Stock
 }
+
+// TestCheckoutWithStoreCredit checks a checkout draws the customer's credit
+// against the total and records it on the transaction.
+func TestCheckoutWithStoreCredit(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"Credit Checkout Admin"},
+		"email":       {"credit-checkout@example.com"},
+		"tenant_name": {"Credit Checkout Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "Credit Checkout Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := model.Query[models.User]().WhereEq("email", "credit-checkout@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	customer := models.Customer{TenantID: tenant.ID, Name: "Pakai Kredit"}
+	if err := model.Create(client.Context(), &customer); err != nil {
+		t.Fatal(err)
+	}
+
+	product := models.Product{TenantID: tenant.ID, Name: "Kopi", Price: 20000, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+
+	warehouse, err := model.Query[models.Warehouse]().WhereEq("tenant_id", tenant.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shift := models.CashierShift{
+		TenantID:    tenant.ID,
+		UserID:      admin.ID,
+		WarehouseID: &warehouse.ID,
+		OpenedBy:    &admin.ID,
+		OpeningCash: 0,
+		Status:      "open",
+	}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := actions.IssueCredit(client.Context(), tenant.ID, customer.ID, 15000, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/pos").AssertOK()
+
+	client.Post("/pos/cart", url.Values{
+		"product_id": {itoa9(product.ID)},
+		"qty":        {"1"},
+	}).AssertRedirect("/pos")
+
+	client.Post("/pos/checkout", url.Values{
+		"payment_method": {"cash"},
+		"tendered":       {"20000"},
+		"customer_id":    {itoa9(customer.ID)},
+		"use_credit":     {"1"},
+	}).AssertRedirectContains("/transactions/")
+
+	transaction, err := model.Query[models.Transaction]().
+		WhereEq("tenant_id", tenant.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transaction.CreditUsed != 15000 {
+		t.Fatalf("expected credit used 15000, got %d", transaction.CreditUsed)
+	}
+	if transaction.GrandTotal != 5000 {
+		t.Fatalf("expected grand total 5000, got %d", transaction.GrandTotal)
+	}
+
+	credit, err := model.Query[models.CustomerCredit]().
+		WhereEq("customer_id", customer.ID).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if credit.Balance != 0 {
+		t.Fatalf("expected credit exhausted, got balance %d", credit.Balance)
+	}
+}
