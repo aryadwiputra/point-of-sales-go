@@ -56,6 +56,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 	setupGroup.Post("/", setup.Store).Name("setup.store")
 
 	app := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(tenants.Resolve))
+	app.Get("/confirm-password", sessions.ConfirmPassword).Name("confirm-password")
+	app.Post("/confirm-password", sessions.ConfirmPassword).Name("confirm-password.store")
+
+	// Privileged routes need a recent password confirmation.
+	stepUp := app.Middleware(web.MiddlewareFunc(sessions.StepUp))
+
 	app.Get("/dashboard", dashboard.Show).Name("dashboard")
 	app.Get("/switch-tenant/{tenant}", dashboard.SwitchTenant).Name("tenant.switch")
 
@@ -111,7 +117,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/goods-receivings", goodsreceivings.Store).Name("goods-receivings.store")
 
 	app.Get("/supplier-returns", supplierreturns.Index).Name("supplier-returns.index")
-	app.Post("/supplier-returns", supplierreturns.Store).Name("supplier-returns.store")
+	stepUp.Post("/supplier-returns", supplierreturns.Store).Name("supplier-returns.store")
 
 	app.Get("/reports/sales", reports.Sales).Name("reports.sales")
 	app.Get("/reports/sales/export", reports.ExportSales).Name("reports.sales.export")
@@ -119,7 +125,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Get("/audits", audits.Index).Name("audits.index")
 
 	app.Get("/credits", credits.Index).Name("credits.index")
-	app.Post("/credits", credits.Issue).Name("credits.issue")
+	stepUp.Post("/credits", credits.Issue).Name("credits.issue")
 
 	app.Get("/dine", dine.Index).Name("dine.index")
 	app.Get("/dine/{table}", dine.Show).Name("dine.show")
@@ -147,7 +153,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Get("/settings/payments", payments.Edit).Name("payments.edit")
 	app.Post("/settings/payments", payments.Update).Name("payments.update")
 
-	platformGroup := route.Middleware(auth.Authenticate{}).Prefix("/platform")
+	platformGroup := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(sessions.StepUp)).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")
 	platformGroup.Post("/{tenant}/members", platform.AddMember).Name("platform.members.add")
 

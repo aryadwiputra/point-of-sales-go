@@ -96,6 +96,10 @@ func TestPlatformAdminSeesAllTenants(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	client.ActingAs(&platform).Post("/confirm-password", url.Values{
+		"password": {"password"},
+	}).AssertRedirect("/dashboard")
+
 	client.ActingAs(&platform).
 		Get("/platform").AssertOK().AssertInertia("Platform/Tenants").
 		AssertInertiaMatches(func(props *webtest.JSON) {
@@ -106,6 +110,10 @@ func TestPlatformAdminSeesAllTenants(t *testing.T) {
 func TestTenantAdminCannotSeePlatform(t *testing.T) {
 	client := tests.New(t)
 	register(client)
+
+	client.Post("/confirm-password", url.Values{
+		"password": {"password"},
+	}).AssertRedirect("/dashboard")
 
 	client.Get("/platform").AssertStatus(403)
 }
@@ -131,6 +139,10 @@ func TestPlatformAddsMemberToTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	client.ActingAs(&platform).Post("/confirm-password", url.Values{
+		"password": {"password"},
+	}).AssertRedirect("/dashboard")
 
 	client.ActingAs(&platform).Get("/platform").AssertOK()
 
@@ -172,6 +184,10 @@ func TestPlatformAddsUnknownEmailCreatesUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	client.ActingAs(&platform).Post("/confirm-password", url.Values{
+		"password": {"password"},
+	}).AssertRedirect("/dashboard")
 
 	client.ActingAs(&platform).Get("/platform").AssertOK()
 

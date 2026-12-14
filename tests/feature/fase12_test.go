@@ -764,3 +764,59 @@ func TestAuditTrailRecordsActivity(t *testing.T) {
 			props.Count("logs", 1)
 		})
 }
+
+// TestStepUpRequiresPasswordConfirmation checks privileged writes redirect
+// to the confirmation page until the password is re-entered.
+func TestStepUpRequiresPasswordConfirmation(t *testing.T) {
+	client := tests.New(t)
+
+	client.Post("/register", url.Values{
+		"name":        {"StepUp Admin"},
+		"email":       {"stepup@example.com"},
+		"tenant_name": {"StepUp Coffee"},
+		"password":    {"password"},
+	}).AssertRedirect("/dashboard")
+
+	tenant, err := model.Query[models.Tenant]().WhereEq("name", "StepUp Coffee").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	customer := models.Customer{TenantID: tenant.ID, Name: "Kredit StepUp"}
+	if err := model.Create(client.Context(), &customer); err != nil {
+		t.Fatal(err)
+	}
+
+	// Without a confirmation window, issuing credit redirects to confirm.
+	client.Get("/credits").AssertOK()
+	client.Post("/credits", url.Values{
+		"customer_id": {itoa9(customer.ID)},
+		"amount":      {"10000"},
+	}).AssertRedirect("/confirm-password")
+
+	// Confirm the password; the window opens.
+	client.Post("/confirm-password", url.Values{
+		"password": {"password"},
+	}).AssertRedirect("/dashboard")
+
+	// Now the credit issue works.
+	client.Get("/credits").AssertOK()
+	client.Post("/credits", url.Values{
+		"customer_id": {itoa9(customer.ID)},
+		"amount":      {"10000"},
+	}).AssertRedirect("/credits")
+
+	// A wrong password does not open the window.
+	client.Post("/logout", url.Values{}).AssertRedirect("/login")
+	client.Post("/login", url.Values{
+		"email":    {"stepup@example.com"},
+		"password": {"password"},
+	}).AssertRedirect("/dashboard")
+	client.Post("/credits", url.Values{
+		"customer_id": {itoa9(customer.ID)},
+		"amount":      {"10000"},
+	}).AssertRedirect("/confirm-password")
+	client.Post("/confirm-password", url.Values{
+		"password": {"salah"},
+	}).AssertStatus(500)
+}
