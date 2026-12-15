@@ -17,6 +17,7 @@ import (
 	"app/handlers/dineareas"
 	"app/handlers/discountapprovals"
 	"app/handlers/goodsreceivings"
+	"app/handlers/importexport"
 	"app/handlers/kitchen"
 	"app/handlers/kitchenstations"
 	"app/handlers/loyalty"
@@ -99,6 +100,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/products", products.Store).Name("products.store")
 	app.Patch("/products/{product}", products.Update).Name("products.update")
 	app.Delete("/products/{product}", products.Destroy).Name("products.destroy")
+
+	app.Get("/export/products", importexport.ExportProducts).Name("export.products")
+	app.Get("/export/customers", importexport.ExportCustomers).Name("export.customers")
+	app.Get("/export/transactions", importexport.ExportTransactions).Name("export.transactions")
+	app.Post("/import/products", importexport.ImportProducts).Name("import.products")
+	app.Post("/import/customers", importexport.ImportCustomers).Name("import.customers")
+	app.Get("/import/template/{type}", importexport.Template).Name("import.template")
 
 	app.Get("/stock-opnames", stockopnames.Index).Name("stockopnames.index")
 	app.Get("/stock-opnames/{opname}", stockopnames.Show).Name("stockopnames.show")
