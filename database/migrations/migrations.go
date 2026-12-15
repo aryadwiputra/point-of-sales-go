@@ -32,4 +32,5 @@ var All = []db.Migration{
 	{Name: "0001_17_00_000000_add_discount_approval_to_transactions", Run: addDiscountApprovalToTransactions},
 	{Name: "0001_18_00_000000_create_dine_session_bill_tables", Run: createDineSessionBillTables},
 	{Name: "0001_19_00_000000_create_unit_and_batch_tables", Run: createUnitAndBatchTables},
+	{Name: "0001_20_000000_create_pricing_rule_qty_breaks_table", Run: createPricingRuleQtyBreaksTable},
 }

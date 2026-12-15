@@ -130,6 +130,48 @@ func ManageModifiers() auth.Ability[models.User] {
 	})
 }
 
+// ManagePricingRules creates, edits, and deletes promo/harga pricing rules.
+func ManagePricingRules() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManagePriceLists creates, edits, and deletes price lists and their items.
+func ManagePriceLists() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManageCategories creates, edits, and deletes product categories.
+func ManageCategories() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManageUnits creates, edits, and deletes catalogue units.
+func ManageUnits() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManageDineAreas creates, edits, and deletes dine areas and tables.
+func ManageDineAreas() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
+// ManageKitchenStations creates, edits, and deletes kitchen stations.
+func ManageKitchenStations() auth.Ability[models.User] {
+	return orAdmin(func(_ context.Context, _ *models.User) error {
+		return auth.Allow(false)
+	})
+}
+
 // ViewPlatformAdmin is the platform dashboard: tenant lists, plans, and
 // subscriptions across every tenant.
 func ViewPlatformAdmin() auth.Ability[models.User] {

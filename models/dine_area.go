@@ -12,5 +12,5 @@ type DineArea struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
-	Tables []DiningTable `json:"tables,omitzero" model:"has_many"`
+	Tables []DiningTable `json:"tables,omitzero" model:"has_many,foreign_key=dine_area_id"`
 }

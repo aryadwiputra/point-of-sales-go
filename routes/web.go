@@ -9,20 +9,26 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/audits"
+	"app/handlers/categories"
 	"app/handlers/credits"
 	"app/handlers/customers"
 	"app/handlers/dashboard"
 	"app/handlers/dine"
+	"app/handlers/dineareas"
 	"app/handlers/discountapprovals"
 	"app/handlers/goodsreceivings"
 	"app/handlers/kitchen"
+	"app/handlers/kitchenstations"
 	"app/handlers/loyalty"
 	"app/handlers/members"
 	"app/handlers/modifiers"
+	"app/handlers/outlets"
 	"app/handlers/payables"
 	"app/handlers/payments"
 	"app/handlers/platform"
 	"app/handlers/pos"
+	"app/handlers/pricelists"
+	"app/handlers/pricingrules"
 	"app/handlers/printer"
 	"app/handlers/products"
 	"app/handlers/purchaseorders"
@@ -38,7 +44,9 @@ import (
 	"app/handlers/suppliers"
 	"app/handlers/transactions"
 	"app/handlers/transfers"
+	"app/handlers/units"
 	"app/handlers/vouchers"
+	"app/handlers/warehouses"
 	"app/handlers/welcome"
 	"app/handlers/whatsapp"
 	"app/tenants"
@@ -89,6 +97,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/products", products.Index).Name("products.index")
 	app.Post("/products", products.Store).Name("products.store")
+	app.Patch("/products/{product}", products.Update).Name("products.update")
+	app.Delete("/products/{product}", products.Destroy).Name("products.destroy")
 
 	app.Get("/stock-opnames", stockopnames.Index).Name("stockopnames.index")
 	app.Get("/stock-opnames/{opname}", stockopnames.Show).Name("stockopnames.show")
@@ -106,9 +116,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/customers", customers.Index).Name("customers.index")
 	app.Post("/customers", customers.Store).Name("customers.store")
+	app.Patch("/customers/{customer}", customers.Update).Name("customers.update")
+	app.Delete("/customers/{customer}", customers.Destroy).Name("customers.destroy")
 
 	app.Get("/suppliers", suppliers.Index).Name("suppliers.index")
 	app.Post("/suppliers", suppliers.Store).Name("suppliers.store")
+	app.Patch("/suppliers/{supplier}", suppliers.Update).Name("suppliers.update")
+	app.Delete("/suppliers/{supplier}", suppliers.Destroy).Name("suppliers.destroy")
 
 	app.Get("/receivables", receivables.Index).Name("receivables.index")
 	app.Get("/receivables/{receivable}", receivables.Show).Name("receivables.show")
@@ -167,6 +181,61 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Get("/modifiers", modifiers.Index).Name("modifiers.index")
 	app.Post("/modifiers", modifiers.Store).Name("modifiers.store")
 	app.Post("/modifiers/options", modifiers.StoreModifier).Name("modifiers.options")
+	app.Patch("/modifiers/groups/{modifierGroup}", modifiers.UpdateGroup).Name("modifiers.groups.update")
+	app.Delete("/modifiers/groups/{modifierGroup}", modifiers.DestroyGroup).Name("modifiers.groups.destroy")
+	app.Patch("/modifiers/options/{modifier}", modifiers.UpdateOption).Name("modifiers.options.update")
+	app.Delete("/modifiers/options/{modifier}", modifiers.DestroyOption).Name("modifiers.options.destroy")
+
+	app.Get("/categories", categories.Index).Name("categories.index")
+	app.Post("/categories", categories.Store).Name("categories.store")
+	app.Patch("/categories/{category}", categories.Update).Name("categories.update")
+	app.Delete("/categories/{category}", categories.Destroy).Name("categories.destroy")
+
+	app.Get("/pricing-rules", pricingrules.Index).Name("pricing-rules.index")
+	app.Get("/pricing-rules/create", pricingrules.Create).Name("pricing-rules.create")
+	app.Post("/pricing-rules", pricingrules.Store).Name("pricing-rules.store")
+	app.Get("/pricing-rules/{pricing_rule}", pricingrules.Show).Name("pricing-rules.show")
+	app.Patch("/pricing-rules/{pricing_rule}", pricingrules.Update).Name("pricing-rules.update")
+	app.Delete("/pricing-rules/{pricing_rule}", pricingrules.Destroy).Name("pricing-rules.destroy")
+	app.Post("/pricing-rules/{pricing_rule}/preview", pricingrules.Preview).Name("pricing-rules.preview")
+
+	app.Get("/settings/units", units.Index).Name("settings.units.index")
+	app.Post("/settings/units", units.Store).Name("settings.units.store")
+	app.Patch("/settings/units/{unit}", units.Update).Name("settings.units.update")
+	app.Delete("/settings/units/{unit}", units.Destroy).Name("settings.units.destroy")
+
+	app.Get("/settings/price-lists", pricelists.Index).Name("settings.price-lists.index")
+	app.Get("/settings/price-lists/{price_list}", pricelists.Show).Name("settings.price-lists.show")
+	app.Post("/settings/price-lists", pricelists.Store).Name("settings.price-lists.store")
+	app.Patch("/settings/price-lists/{price_list}", pricelists.Update).Name("settings.price-lists.update")
+	app.Delete("/settings/price-lists/{price_list}", pricelists.Destroy).Name("settings.price-lists.destroy")
+	app.Post("/settings/price-lists/{price_list}/items", pricelists.UpdateItem).Name("settings.price-lists.items.update")
+	app.Delete("/settings/price-lists/{price_list}/items/{product_id}", pricelists.DestroyItem).Name("settings.price-lists.items.destroy")
+
+	app.Get("/settings/outlets", outlets.Index).Name("settings.outlets.index")
+	app.Post("/settings/outlets", outlets.Store).Name("settings.outlets.store")
+	app.Patch("/settings/outlets/{outlet}", outlets.Update).Name("settings.outlets.update")
+	app.Delete("/settings/outlets/{outlet}", outlets.Destroy).Name("settings.outlets.destroy")
+
+	app.Get("/settings/warehouses", warehouses.Index).Name("settings.warehouses.index")
+	app.Post("/settings/warehouses", warehouses.Store).Name("settings.warehouses.store")
+	app.Patch("/settings/warehouses/{warehouse}", warehouses.Update).Name("settings.warehouses.update")
+	app.Delete("/settings/warehouses/{warehouse}", warehouses.Destroy).Name("settings.warehouses.destroy")
+
+	app.Get("/dine-areas", dineareas.Index).Name("dine-areas.index")
+	app.Post("/dine-areas", dineareas.Store).Name("dine-areas.store")
+	app.Patch("/dine-areas/{area}", dineareas.Update).Name("dine-areas.update")
+	app.Delete("/dine-areas/{area}", dineareas.Destroy).Name("dine-areas.destroy")
+
+	app.Get("/dine-tables", dineareas.IndexTables).Name("dine-tables.index")
+	app.Post("/dine-tables", dineareas.StoreTable).Name("dine-tables.store")
+	app.Patch("/dine-tables/{table}", dineareas.UpdateTable).Name("dine-tables.update")
+	app.Delete("/dine-tables/{table}", dineareas.DestroyTable).Name("dine-tables.destroy")
+
+	app.Get("/kitchen-stations", kitchenstations.Index).Name("kitchen-stations.index")
+	app.Post("/kitchen-stations", kitchenstations.Store).Name("kitchen-stations.store")
+	app.Patch("/kitchen-stations/{station}", kitchenstations.Update).Name("kitchen-stations.update")
+	app.Delete("/kitchen-stations/{station}", kitchenstations.Destroy).Name("kitchen-stations.destroy")
 
 	app.Get("/members", members.Index).Name("members.index")
 	app.Post("/members/upgrade", members.Upgrade).Name("members.upgrade")

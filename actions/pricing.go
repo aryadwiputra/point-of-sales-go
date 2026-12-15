@@ -113,7 +113,9 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 		return PricingResult{}, err
 	}
 
-	// Pass 2: simple rules on the remaining quantities.
+	// Pass 2: simple rules on the remaining quantities. Qty-break rules use
+	// their tier steps; load every qty-break tier in one query.
+	tiers := qtyBreakTiers(ctx, rules)
 	for i := range states {
 		state := states[i]
 
@@ -126,8 +128,11 @@ func ApplyPricing(ctx context.Context, tenantID int64, lines []PricingInput, cus
 			continue
 		}
 
-		discount := lineDiscount(rule, state.unitPrice, state.remaining)
-		state.discount += discount
+		if rule.Kind == "qty_break" {
+			state.discount += qtyBreakDiscount(rule, tiers[rule.ID], state.unitPrice, state.remaining)
+		} else {
+			state.discount += lineDiscount(rule, state.unitPrice, state.remaining)
+		}
 		state.remaining = 0
 	}
 
@@ -183,9 +188,6 @@ func bestSimpleRule(rules []models.PricingRule, product *models.Product, qty int
 		if !matchesScope(rule, customer) || !matchesTarget(rule, product) || !ruleWindowOpen(rule, now) {
 			continue
 		}
-		if rule.Kind == "qty_break" && qty < ruleMinQty(rule) {
-			continue
-		}
 
 		discount := lineDiscount(rule, unitPrice, qty)
 		if discount > bestDiscount {
@@ -208,28 +210,80 @@ func ruleWindowOpen(rule *models.PricingRule, now time.Time) bool {
 	return true
 }
 
-func ruleMinQty(rule *models.PricingRule) int {
-	if rule.PreviewQuantityMultiplier > 0 {
-		return rule.PreviewQuantityMultiplier
+// qtyBreakTiers groups a rule's qty-break steps by rule ID (one query).
+func qtyBreakTiers(ctx context.Context, rules []models.PricingRule) map[int64][]models.PricingRuleQtyBreak {
+	ruleIDs := make([]int64, 0)
+	for i := range rules {
+		if rules[i].Kind == "qty_break" {
+			ruleIDs = append(ruleIDs, rules[i].ID)
+		}
 	}
 
-	return 1
+	grouped := make(map[int64][]models.PricingRuleQtyBreak)
+	if len(ruleIDs) == 0 {
+		return grouped
+	}
+
+	tiers, err := model.Query[models.PricingRuleQtyBreak]().
+		WhereIn("pricing_rule_id", ruleIDs).
+		OrderBy("min_qty").
+		Get(ctx)
+	if err != nil {
+		return grouped
+	}
+
+	for _, tier := range tiers {
+		grouped[tier.PricingRuleID] = append(grouped[tier.PricingRuleID], tier)
+	}
+
+	return grouped
+}
+
+// qtyBreakDiscount picks the best matching tier from the rule's qty-break
+// steps: the highest min_qty tier the quantity reaches (Dikasir sorts
+// min_qty desc, then sort_order, then id). Without tiers the rule's own
+// discount applies.
+func qtyBreakDiscount(rule *models.PricingRule, tiers []models.PricingRuleQtyBreak, unitPrice int64, qty int) int64 {
+	var best *models.PricingRuleQtyBreak
+
+	for i := range tiers {
+		tier := &tiers[i]
+		if qty < tier.MinQty {
+			continue
+		}
+
+		if best == nil || tier.MinQty > best.MinQty || (tier.MinQty == best.MinQty && (tier.SortOrder < best.SortOrder || (tier.SortOrder == best.SortOrder && tier.ID < best.ID))) {
+			best = tier
+		}
+	}
+
+	if best == nil {
+		return lineDiscount(rule, unitPrice, qty)
+	}
+
+	return tierDiscount(best.DiscountType, best.DiscountValue, unitPrice, qty)
 }
 
 func lineDiscount(rule *models.PricingRule, unitPrice int64, qty int) int64 {
+	return tierDiscount(rule.DiscountType, rule.DiscountValue, unitPrice, qty)
+}
+
+// tierDiscount applies a discount tier (rule-level or qty-break step) to a
+// line's base total.
+func tierDiscount(discountType string, discountValue int64, unitPrice int64, qty int) int64 {
 	lineBaseTotal := unitPrice * int64(qty)
 	if lineBaseTotal == 0 {
 		return 0
 	}
 
 	var discount int64
-	switch rule.DiscountType {
+	switch discountType {
 	case "percentage":
-		discount = int64(math.Round(float64(lineBaseTotal) * (float64(rule.DiscountValue) / 100)))
+		discount = int64(math.Round(float64(lineBaseTotal) * (float64(discountValue) / 100)))
 	case "fixed_amount":
-		discount = rule.DiscountValue * int64(qty)
+		discount = discountValue * int64(qty)
 	case "fixed_price":
-		discount = lineBaseTotal - rule.DiscountValue*int64(qty)
+		discount = lineBaseTotal - discountValue*int64(qty)
 	default:
 		return 0
 	}
