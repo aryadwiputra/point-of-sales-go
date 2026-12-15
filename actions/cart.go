@@ -73,6 +73,17 @@ func Update(ctx context.Context, cartID int64, cashierID int64, qty int) error {
 // selected modifier options. Options of the same group replace each other;
 // an identical line is matched by its option set and bumped.
 func AddWithOptions(ctx context.Context, cashierID int64, productID int64, qty int, options []ModifierOption) error {
+	return addWithOptions(ctx, cashierID, productID, qty, options, 0)
+}
+
+// AddWithUnit is the multi-unit twin: unitID selects a selling unit whose
+// sell_price/conversion_factor come from product_units. Zero unitID keeps
+// the base price.
+func AddWithUnit(ctx context.Context, cashierID int64, productID int64, qty int, unitID int64) error {
+	return addWithOptions(ctx, cashierID, productID, qty, nil, unitID)
+}
+
+func addWithOptions(ctx context.Context, cashierID, productID int64, qty int, options []ModifierOption, unitID int64) error {
 	if qty <= 0 {
 		qty = 1
 	}
@@ -80,6 +91,26 @@ func AddWithOptions(ctx context.Context, cashierID int64, productID int64, qty i
 	product, err := model.Find[models.Product](ctx, productID)
 	if err != nil {
 		return err
+	}
+
+	var unitIDPtr *int64
+	var factor float64 = 1
+	linePrice := product.Price
+
+	if unitID > 0 {
+		pivot, err := model.Query[models.ProductUnit]().
+			WhereEq("product_id", productID).
+			WhereEq("unit_id", unitID).
+			First(ctx)
+		if err != nil {
+			return err
+		}
+
+		unitIDPtr = &unitID
+		factor = pivot.ConversionFactor
+		if pivot.SellPrice != nil {
+			linePrice = *pivot.SellPrice
+		}
 	}
 
 	// Snapshot the catalog side of each option (name, delta, group) so the
@@ -110,22 +141,25 @@ func AddWithOptions(ctx context.Context, cashierID int64, productID int64, qty i
 
 	if line != nil {
 		line.Qty += qty
+		line.UnitID = unitIDPtr
+		line.ConversionFactor = factor
 		return model.Save(ctx, line)
 	}
 
 	// The line price includes the modifier deltas; checkout math then stays
 	// unit-price times quantity.
-	linePrice := product.Price
 	for _, option := range options {
 		linePrice += option.PriceDelta
 	}
 
 	newLine := models.Cart{
-		TenantID:  product.TenantID,
-		CashierID: cashierID,
-		ProductID: productID,
-		Qty:       qty,
-		Price:     linePrice,
+		TenantID:         product.TenantID,
+		CashierID:        cashierID,
+		ProductID:        productID,
+		Qty:              qty,
+		Price:            linePrice,
+		UnitID:           unitIDPtr,
+		ConversionFactor: factor,
 	}
 	if err := model.Create(ctx, &newLine); err != nil {
 		return err

@@ -8,7 +8,7 @@ const LOCALE_KEY = 'pos.locale';
 export const defaultLocale = 'id';
 
 export function currentLocale(): string {
-    return localStorage.getItem(LOCALE_KEY) ?? defaultLocale;
+    return typeof localStorage === 'undefined' ? defaultLocale : localStorage.getItem(LOCALE_KEY) ?? defaultLocale;
 }
 
 export function setLocale(locale: string) {

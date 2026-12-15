@@ -1,6 +1,8 @@
 package goodsreceivings
 
 import (
+	"time"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -82,15 +84,26 @@ type ReceiveForm struct {
 type ReceiveItem struct {
 	PurchaseOrderItemID int64   `json:"purchase_order_item_id"`
 	QtyReceived         int     `json:"qty_received"`
+	BatchNumber         string  `json:"batch_number"`
+	ExpiredAt           *string `json:"expired_at"`
 	Note                *string `json:"note"`
 }
 
 func toItems(in []ReceiveItem) []actions.ReceiveItemInput {
 	out := make([]actions.ReceiveItemInput, len(in))
 	for i, item := range in {
+		var expiredAt *time.Time
+		if item.ExpiredAt != nil && *item.ExpiredAt != "" {
+			if parsed, err := time.Parse("2006-01-02", *item.ExpiredAt); err == nil {
+				expiredAt = &parsed
+			}
+		}
+
 		out[i] = actions.ReceiveItemInput{
 			PurchaseOrderItemID: item.PurchaseOrderItemID,
 			QtyReceived:         item.QtyReceived,
+			BatchNumber:         item.BatchNumber,
+			ExpiredAt:           expiredAt,
 			Notes:               item.Note,
 		}
 	}

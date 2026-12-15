@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -86,6 +87,14 @@ func ReceiveGoods(ctx context.Context, in ReceiveInput) (*models.GoodsReceiving,
 				if _, err := AdjustStock(ctx, poItem.ProductID, *order.WarehouseID, stockOf(ctx, poItem.ProductID, *order.WarehouseID)+line.QtyReceived, "goods_receiving", &receiving.ID, in.ReceivedBy); err != nil {
 					return err
 				}
+
+				// FEFO batch: an inbound line with a batch number opens a
+				// lot that sales draw oldest-expiring-first.
+				if line.BatchNumber != "" {
+					if _, err := CreateBatch(ctx, poItem.ProductID, *order.WarehouseID, line.BatchNumber, line.ExpiredAt, line.QtyReceived); err != nil {
+						return err
+					}
+				}
 			}
 
 			received = true
@@ -166,10 +175,13 @@ type ReceiveInput struct {
 	Items           []ReceiveItemInput
 }
 
-// ReceiveItemInput is one received line of a PO item.
+// ReceiveItemInput is one received line of a PO item. BatchNumber/ExpiredAt
+// open an FEFO batch when given.
 type ReceiveItemInput struct {
 	PurchaseOrderItemID int64
 	QtyReceived         int
+	BatchNumber         string
+	ExpiredAt           *time.Time
 	Notes               *string
 }
 

@@ -129,6 +129,25 @@ func AcceptDineOrder(ctx context.Context, orderID, cashierID int64) error {
 			}
 
 			_ = product
+
+			// FEFO: draw batch stock for the accepted item and record the
+			// trail on the dine item.
+			draws, err := AllocateBatches(ctx, item.ProductID, warehouse.ID, item.Qty)
+			if err != nil {
+				return err
+			}
+
+			for _, draw := range draws {
+				alloc := models.DineOrderItemBatchAllocation{
+					TenantID:        order.TenantID,
+					DineOrderItemID: item.ID,
+					ProductBatchID:  draw.BatchID,
+					Qty:             draw.Qty,
+				}
+				if err := model.Create(ctx, &alloc); err != nil {
+					return err
+				}
+			}
 		}
 
 		order.Status = "accepted"

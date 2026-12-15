@@ -208,6 +208,34 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			if err := model.Create(ctx, &detail); err != nil {
 				return err
 			}
+
+			// FEFO: drop the pivot stock and draw batch stock (oldest-expiring
+			// first) from the cashier's shift warehouse.
+			if shift.WarehouseID != nil {
+				_, draws, err := DecrementStockByBatch(ctx, line.ProductID, *shift.WarehouseID, line.Qty, "transaction", &transaction.ID, &in.CashierID)
+				if err != nil {
+					return err
+				}
+
+				if len(draws) > 0 {
+					detail.ProductBatchID = &draws[0].BatchID
+					if err := model.Save(ctx, &detail); err != nil {
+						return err
+					}
+
+					for _, draw := range draws {
+						alloc := models.TransactionDetailBatchAllocation{
+							TenantID:            in.TenantID,
+							TransactionDetailID: detail.ID,
+							ProductBatchID:      draw.BatchID,
+							Qty:                 draw.Qty,
+						}
+						if err := model.Create(ctx, &alloc); err != nil {
+							return err
+						}
+					}
+				}
+			}
 		}
 
 		paidAt := date.Now(ctx)

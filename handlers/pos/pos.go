@@ -121,7 +121,17 @@ func AddToCart(r *web.Request) *web.Response {
 		})
 	}
 
-	if err := actions.AddWithOptions(r, models.CurrentUser(r).ID, form.ProductID, form.Qty, options); err != nil {
+	user := models.CurrentUser(r)
+
+	if form.UnitID > 0 {
+		if err := actions.AddWithUnit(r, user.ID, form.ProductID, form.Qty, form.UnitID); err != nil {
+			return web.Fail(err)
+		}
+
+		return web.Back()
+	}
+
+	if err := actions.AddWithOptions(r, user.ID, form.ProductID, form.Qty, options); err != nil {
 		return web.Fail(err)
 	}
 
@@ -131,6 +141,7 @@ func AddToCart(r *web.Request) *web.Response {
 type AddToCartForm struct {
 	ProductID int64          `json:"product_id"`
 	Qty       int            `json:"qty"`
+	UnitID    int64          `json:"unit_id"`
 	Modifiers []ModifierForm `json:"modifiers"`
 }
 
@@ -163,8 +174,18 @@ func Checkout(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	cashierID := models.CurrentUser(r).ID
+
+	shift, _ := openShift(r, cashierID)
+
+	var warehouseID *int64
+	if shift != nil {
+		warehouseID = shift.WarehouseID
+	}
+
 	result, err := actions.Run(r, actions.Checkout{
-		CashierID:      models.CurrentUser(r).ID,
+		CashierID:      cashierID,
+		WarehouseID:    warehouseID,
 		PaymentMethod:  form.PaymentMethod,
 		Tendered:       form.Tendered,
 		Note:           form.Note,

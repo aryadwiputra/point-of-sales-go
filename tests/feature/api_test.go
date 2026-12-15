@@ -93,6 +93,14 @@ func TestMobilePOSApi(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if warehouse, err := model.Query[models.Warehouse]().
+		WhereEq("tenant_id", tenant.ID).
+		First(client.Context()); err == nil && warehouse.ID != 0 {
+		if _, err := actions.AddInitialStock(client.Context(), product.ID, warehouse.ID, 10, admin.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	api.PostJSON("/api/v1/pos/transactions/sync", map[string]any{
 		"client_uuid":    "uuid-api-mobile",
 		"lines":          []map[string]any{{"product_id": product.ID, "qty": 1, "price": 12000}},

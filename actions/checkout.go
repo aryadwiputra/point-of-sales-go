@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 
 	"go.laravel.com/db"
@@ -209,15 +210,47 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 
 		for _, cart := range carts {
 			detail := models.TransactionDetail{
-				TenantID:      shift.TenantID,
-				TransactionID: transaction.ID,
-				ProductID:     cart.ProductID,
-				Qty:           cart.Qty,
-				Price:         cart.Price,
-				Note:          cart.Note,
+				TenantID:         shift.TenantID,
+				TransactionID:    transaction.ID,
+				ProductID:        cart.ProductID,
+				Qty:              cart.Qty,
+				Price:            cart.Price,
+				Note:             cart.Note,
+				UnitID:           cart.UnitID,
+				ConversionFactor: cart.ConversionFactor,
 			}
 			if err := model.Create(ctx, &detail); err != nil {
 				return err
+			}
+
+			// FEFO: when the sale has a warehouse, the pivot stock drops by
+			// the base quantity (multi-unit converts) and the batch draw
+			// (oldest-expiring first) is recorded as the trail.
+			if in.WarehouseID != nil {
+				baseQty := int(math.Round(float64(cart.Qty) * cart.ConversionFactor))
+				_, draws, err := DecrementStockByBatch(ctx, cart.ProductID, *in.WarehouseID, baseQty, "transaction", &transaction.ID, &in.CashierID)
+				if err != nil {
+					return err
+				}
+
+				if len(draws) > 0 {
+					detail.ProductBatchID = &draws[0].BatchID
+					if err := model.Save(ctx, &detail); err != nil {
+						return err
+					}
+
+					for _, draw := range draws {
+						alloc := models.TransactionDetailBatchAllocation{
+							TenantID:            shift.TenantID,
+							TransactionDetailID: detail.ID,
+							ProductBatchID:      draw.BatchID,
+							Qty:                 draw.Qty,
+						}
+						if err := model.Create(ctx, &alloc); err != nil {
+							return err
+						}
+					}
+				}
 			}
 
 			if err := snapshotLineModifiers(ctx, shift.TenantID, detail.ID, cart.ID); err != nil {
