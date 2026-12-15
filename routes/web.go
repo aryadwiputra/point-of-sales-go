@@ -23,6 +23,7 @@ import (
 	"app/handlers/payments"
 	"app/handlers/platform"
 	"app/handlers/pos"
+	"app/handlers/printer"
 	"app/handlers/products"
 	"app/handlers/purchaseorders"
 	"app/handlers/receivables"
@@ -78,6 +79,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/pos/resume", pos.Resume).Name("pos.resume")
 
 	app.Get("/transactions", transactions.Index).Name("transactions.index")
+	app.Get("/transactions/{invoice}/print", transactions.Print).Name("transactions.print")
+	app.Post("/transactions/{invoice}/print/network", transactions.PrintNetwork).Name("transactions.print.network")
 	app.Get("/transactions/{transaction}", transactions.Show).Name("transactions.show")
 
 	app.Get("/discount-approvals", discountapprovals.Index).Name("discount-approvals.index")
@@ -143,6 +146,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/shifts/open", shifts.Open).Name("shifts.open")
 	app.Post("/shifts/close", shifts.Close).Name("shifts.close")
 	app.Post("/shifts/movement", shifts.Movement).Name("shifts.movement")
+	app.Post("/shifts/{shift}/print", transactions.PrintShift).Name("shifts.print")
 
 	app.Get("/credits", credits.Index).Name("credits.index")
 	stepUp.Post("/credits", credits.Issue).Name("credits.issue")
@@ -180,6 +184,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Post("/settings/whatsapp/connect", whatsapp.Connect).Name("whatsapp.connect")
 	app.Post("/settings/whatsapp/disconnect", whatsapp.Disconnect).Name("whatsapp.disconnect")
 	app.Post("/settings/whatsapp/send", whatsapp.Send).Name("whatsapp.send")
+
+	app.Get("/settings/printer", printer.Edit).Name("printer.edit")
+	app.Post("/settings/printer", printer.Update).Name("printer.update")
 
 	platformGroup := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(sessions.StepUp)).Prefix("/platform")
 	platformGroup.Get("/", platform.Tenants).Name("platform.tenants")

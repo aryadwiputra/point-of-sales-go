@@ -23,6 +23,7 @@ import {
     IconFileSearch,
     IconRotate,
     IconSettings,
+    IconPrinter,
     IconBrandWhatsapp,
     IconBuildingStore,
 } from '@tabler/icons-react';
@@ -123,6 +124,7 @@ export function menuSections(): MenuSection[] {
             title: 'Pengaturan',
             items: [
                 { title: 'Payment Gateway', href: '/settings/payments', icon: <IconSettings {...icon} /> },
+                { title: 'Printer', href: '/settings/printer', icon: <IconPrinter {...icon} /> },
                 { title: 'WhatsApp', href: '/settings/whatsapp', icon: <IconBrandWhatsapp {...icon} /> },
             ],
         },
