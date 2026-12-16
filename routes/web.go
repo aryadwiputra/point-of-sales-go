@@ -11,6 +11,7 @@ import (
 	"app/handlers/audits"
 	"app/handlers/categories"
 	"app/handlers/credits"
+	"app/handlers/crm"
 	"app/handlers/customers"
 	"app/handlers/dashboard"
 	"app/handlers/dine"
@@ -255,6 +256,22 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/members", members.Index).Name("members.index")
 	app.Post("/members/upgrade", members.Upgrade).Name("members.upgrade")
+
+	app.Get("/customer-segments", crm.Index).Name("customer-segments.index")
+	app.Post("/customer-segments", crm.Store).Name("customer-segments.store")
+	app.Patch("/customer-segments/{segment}", crm.Update).Name("customer-segments.update")
+	app.Delete("/customer-segments/{segment}", crm.Destroy).Name("customer-segments.destroy")
+	app.Post("/customer-segments/{segment}/members", crm.AddMember).Name("customer-segments.members.add")
+	app.Delete("/customer-segments/{segment}/members", crm.RemoveMember).Name("customer-segments.members.remove")
+	app.Post("/customer-segments/resync", crm.Resync).Name("customer-segments.resync")
+
+	app.Get("/crm-campaigns", crm.Campaigns).Name("crm-campaigns.index")
+	app.Post("/crm-campaigns", crm.StoreCampaign).Name("crm-campaigns.store")
+	app.Post("/crm-campaigns/{campaign}/process", crm.ProcessCampaign).Name("crm-campaigns.process")
+	app.Post("/crm-campaigns/{campaign}/cancel", crm.CancelCampaign).Name("crm-campaigns.cancel")
+	app.Post("/crm-campaign-logs/{log}/mark", crm.MarkLog).Name("crm-campaign-logs.mark")
+
+	app.Get("/crm-reminders", crm.Reminders).Name("crm-reminders.index")
 
 	app.Get("/vouchers", vouchers.Index).Name("vouchers.index")
 	app.Post("/vouchers", vouchers.Issue).Name("vouchers.issue")
