@@ -12,6 +12,7 @@ import (
 
 	"app/actions"
 	"app/handlers/apitokens"
+	"app/handlers/reports"
 	"app/handlers/webhooks"
 	"app/models"
 	"app/tenants"
@@ -38,6 +39,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	v1.Post("/shift/close", apitokens.CloseShift)
 	v1.Get("/transactions", apitokens.TransactionList)
 	v1.Get("/transactions/{transaction}", apitokens.TransactionShow)
+	v1.Get("/reports/profits", profitReport)
 
 	// Sync serves both browser sessions and token-authenticated devices, so
 	// it resolves the user from the session first, then the Bearer token.
@@ -64,6 +66,34 @@ func me(r *web.Request) *web.Response {
 		"role":   user.Role,
 		"tenant": user.TenantID,
 	})
+}
+
+// profitReport returns the tenant's profit report for API clients: one row
+// per transaction with revenue, profit, margin, and items sold, plus the
+// aggregate summary.
+func profitReport(r *web.Request) *web.Response {
+	user, err := apitokens.User(r)
+	if err != nil || user == nil {
+		return web.Abort(401)
+	}
+
+	tenantID := user.TenantID
+	if tenantID == nil {
+		membership, err := tenants.ForUser(r.Context(), user)
+		if err == nil && len(membership) > 0 {
+			tenantID = &membership[0].TenantID
+		}
+	}
+	if tenantID == nil {
+		return web.JSON(map[string]any{"data": []reports.ProfitRow{}, "summary": reports.ProfitSummary(nil)})
+	}
+
+	rows, err := reports.ProfitRows(r, *tenantID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{"data": rows, "summary": reports.ProfitSummary(rows)})
 }
 
 // products lists the tenant's products for API clients.

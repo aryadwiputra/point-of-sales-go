@@ -209,12 +209,18 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 		}
 
 		for _, cart := range carts {
+			product, err := model.Find[models.Product](ctx, cart.ProductID)
+			if err != nil {
+				return err
+			}
+
 			detail := models.TransactionDetail{
 				TenantID:         shift.TenantID,
 				TransactionID:    transaction.ID,
 				ProductID:        cart.ProductID,
 				Qty:              cart.Qty,
 				Price:            cart.Price,
+				Cost:             product.Cost,
 				Note:             cart.Note,
 				UnitID:           cart.UnitID,
 				ConversionFactor: cart.ConversionFactor,
@@ -254,6 +260,17 @@ func Run(ctx context.Context, in Checkout) (*Result, error) {
 			}
 
 			if err := snapshotLineModifiers(ctx, shift.TenantID, detail.ID, cart.ID); err != nil {
+				return err
+			}
+
+			// The profit trail: one row per sold line, the margin between
+			// its net sell price and its cost at the time of sale.
+			lineTotal := pricingLineTotal(pricingResult, cart.ID)
+			lineCost, err := LineCostOf(ctx, cart.ProductID, cart.ID, cart.Qty, cart.ConversionFactor, lineTotal, in.ManualDiscount, pricingResult.SubtotalAfter)
+			if err != nil {
+				return err
+			}
+			if _, err := RecordProfit(ctx, shift.TenantID, transaction.ID, lineCost); err != nil {
 				return err
 			}
 		}

@@ -13,6 +13,7 @@ type DineOrderItem struct {
 	ConversionFactor float64    `json:"conversion_factor" db:",default"`
 	Qty              int        `json:"qty" db:",default"`
 	Price            int64      `json:"price" db:",default"`
+	UnitCost         int64      `json:"unit_cost" db:",default"`
 	Note             *string    `json:"note"`
 	VoidedAt         *time.Time `json:"voided_at"`
 	VoidedBy         *int64     `json:"voided_by"`

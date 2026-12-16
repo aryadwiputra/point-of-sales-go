@@ -13,6 +13,7 @@ type CartModifier struct {
 	ModifierGroupID int64     `json:"modifier_group_id"`
 	Name            string    `json:"name"`
 	PriceDelta      int64     `json:"price_delta" db:",default"`
+	Cost            int64     `json:"cost" db:",default"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 

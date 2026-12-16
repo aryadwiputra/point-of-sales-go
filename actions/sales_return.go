@@ -158,6 +158,13 @@ func CompleteSalesReturn(ctx context.Context, in CompleteReturnInput) (*models.S
 			return fmt.Errorf("retur belum memiliki item")
 		}
 
+		allDetails, err := model.Query[models.TransactionDetail]().
+			WhereEq("transaction_id", return_.TransactionID).
+			Get(ctx)
+		if err != nil {
+			return err
+		}
+
 		// Restock each restockable line in the tenant's warehouse.
 		warehouse, err := model.Query[models.Warehouse]().
 			WhereEq("tenant_id", return_.TenantID).
@@ -167,6 +174,22 @@ func CompleteSalesReturn(ctx context.Context, in CompleteReturnInput) (*models.S
 		}
 
 		for _, item := range items {
+			// The profit trail: a returned line reverses the margin its sale
+			// contributed — unit sell price minus unit cost, times qty.
+			if detail, ok := findDetail(allDetails, item.TransactionDetailID); ok {
+				if product, err := model.Find[models.Product](ctx, item.ProductID); err == nil {
+					unitSell := detail.Price
+					if detail.Qty > 0 {
+						unitSell = detail.Price / int64(detail.Qty)
+					}
+
+					unitCost := int64(float64(product.Cost) * (detail.ConversionFactor))
+					if _, err := RecordReturnProfit(ctx, return_.TenantID, return_.TransactionID, unitSell-unitCost, item.QtyReturn); err != nil {
+						return err
+					}
+				}
+			}
+
 			if !item.RestockToInventory {
 				continue
 			}

@@ -118,7 +118,10 @@ export function menuSections(): MenuSection[] {
         },
         {
             title: 'Laporan',
-            items: [{ title: 'Laporan Penjualan', href: '/reports/sales', icon: <IconReportAnalytics {...icon} /> }],
+            items: [
+                { title: 'Laporan Penjualan', href: '/reports/sales', icon: <IconReportAnalytics {...icon} /> },
+                { title: 'Laporan Laba', href: '/reports/profits', icon: <IconReportAnalytics {...icon} /> },
+            ],
         },
         {
             title: 'Pengaturan',

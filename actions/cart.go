@@ -125,6 +125,7 @@ func addWithOptions(ctx context.Context, cashierID, productID int64, qty int, op
 			ModifierGroupID: modifier.ModifierGroupID,
 			Name:            modifier.Name,
 			PriceDelta:      modifier.PriceDelta,
+			Cost:            modifier.Cost,
 		}
 	}
 
@@ -214,6 +215,7 @@ func addOptions(ctx context.Context, line *models.Cart, options []ModifierOption
 			ModifierGroupID: option.ModifierGroupID,
 			Name:            option.Name,
 			PriceDelta:      option.PriceDelta,
+			Cost:            option.Cost,
 		}); err != nil {
 			return err
 		}
@@ -228,6 +230,7 @@ type ModifierOption struct {
 	ModifierGroupID int64
 	Name            string
 	PriceDelta      int64
+	Cost            int64 // ingredient cost of the option, for the profit trail
 }
 
 func optionsOfCart(ctx context.Context, cartID int64) []ModifierOption {
@@ -269,6 +272,7 @@ func snapshotLineModifiers(ctx context.Context, tenantID, detailID, cartID int64
 			ModifierGroupID: modifier.ModifierGroupID,
 			Name:            modifier.Name,
 			PriceDelta:      modifier.PriceDelta,
+			Cost:            modifier.Cost,
 		}); err != nil {
 			return err
 		}

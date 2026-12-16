@@ -34,4 +34,5 @@ var All = []db.Migration{
 	{Name: "0001_19_00_000000_create_unit_and_batch_tables", Run: createUnitAndBatchTables},
 	{Name: "0001_20_000000_create_pricing_rule_qty_breaks_table", Run: createPricingRuleQtyBreaksTable},
 	{Name: "0001_21_00_000000_add_stock_thresholds_to_products", Run: addStockThresholdsToProducts},
+	{Name: "0001_22_00_000000_create_profit_tables", Run: createProfitTables},
 }

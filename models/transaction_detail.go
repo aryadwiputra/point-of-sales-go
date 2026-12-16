@@ -10,6 +10,7 @@ type TransactionDetail struct {
 	ProductID        int64     `json:"product_id"`
 	Qty              int       `json:"qty" db:",default"`
 	Price            int64     `json:"price" db:",default"`
+	Cost             int64     `json:"cost" db:",default"`
 	Note             *string   `json:"note"`
 	UnitID           *int64    `json:"unit_id"`
 	ProductBatchID   *int64    `json:"product_batch_id"`

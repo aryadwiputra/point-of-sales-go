@@ -158,6 +158,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/reports/sales", reports.Sales).Name("reports.sales")
 	app.Get("/reports/sales/export", reports.ExportSales).Name("reports.sales.export")
+	app.Get("/reports/profits", reports.Profits).Name("reports.profits")
+	app.Get("/reports/profits/export", reports.ExportProfits).Name("reports.profits.export")
 
 	app.Get("/restock", restock.Suggest).Name("restock.suggest")
 	app.Post("/restock", restock.Generate).Name("restock.generate")

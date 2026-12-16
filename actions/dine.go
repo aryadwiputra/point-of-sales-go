@@ -48,6 +48,7 @@ func SubmitDineOrder(ctx context.Context, in DineOrderInput) (*models.DineOrder,
 				ProductID:   line.ProductID,
 				Qty:         line.Qty,
 				Price:       product.Price,
+				UnitCost:    product.Cost,
 				Note:        line.Note,
 			}
 			if err := model.Create(ctx, &item); err != nil {

@@ -196,16 +196,41 @@ func RunSync(ctx context.Context, in SyncCheckout) (*models.Transaction, error) 
 			}
 		}
 
-		for _, line := range in.Lines {
+		for i, line := range in.Lines {
+			product, err := model.Find[models.Product](ctx, line.ProductID)
+			if err != nil {
+				return err
+			}
+
 			detail := models.TransactionDetail{
 				TenantID:      in.TenantID,
 				TransactionID: transaction.ID,
 				ProductID:     line.ProductID,
 				Qty:           line.Qty,
 				Price:         line.Price,
+				Cost:          product.Cost,
 				Note:          line.Note,
 			}
 			if err := model.Create(ctx, &detail); err != nil {
+				return err
+			}
+
+			// The profit trail: offline lines carry no modifiers, so their
+			// cost is the product cost alone.
+			lineTotal := pricingLineTotal(pricingResult, int64(i)+1)
+			lineShare := int64(0)
+			if pricingResult.SubtotalAfter > 0 {
+				lineShare = lineTotal * in.ManualDiscount / pricingResult.SubtotalAfter
+			}
+			netSell := lineTotal - lineShare
+			if netSell < 0 {
+				netSell = 0
+			}
+
+			if _, err := RecordProfit(ctx, in.TenantID, transaction.ID, LineCost{
+				ProductCost: product.Cost * int64(line.Qty),
+				NetSell:     netSell,
+			}); err != nil {
 				return err
 			}
 

@@ -315,16 +315,27 @@ func SettleDineBill(ctx context.Context, in SettleDineBillInput) (*models.Transa
 			return err
 		}
 
-		for _, item := range items {
+		for i, item := range items {
 			detail := models.TransactionDetail{
 				TenantID:      bill.TenantID,
 				TransactionID: transaction.ID,
 				ProductID:     item.ProductID,
 				Qty:           item.Qty,
 				Price:         item.Price,
+				Cost:          item.UnitCost,
 				Note:          item.Note,
 			}
 			if err := model.Create(ctx, &detail); err != nil {
+				return err
+			}
+
+			// The profit trail: dine items carry the unit cost snapshotted at
+			// order time; margin is net sell minus that cost.
+			lineTotal := pricingLineTotal(pricingResult, int64(i)+1)
+			if _, err := RecordProfit(ctx, bill.TenantID, transaction.ID, LineCost{
+				ProductCost: item.UnitCost * int64(item.Qty),
+				NetSell:     lineTotal,
+			}); err != nil {
 				return err
 			}
 		}
