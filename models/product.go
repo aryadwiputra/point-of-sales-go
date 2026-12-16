@@ -13,6 +13,8 @@ type Product struct {
 	Price      int64     `json:"price" db:",default"`
 	Cost       int64     `json:"cost" db:",default"`
 	CategoryID *int64    `json:"category_id"`
+	MinStock   int       `json:"min_stock" db:",default"`
+	MaxStock   int       `json:"max_stock" db:",default"`
 	TaxType    string    `json:"tax_type" db:",default"`
 	TaxRate    float64   `json:"tax_rate" db:",default"`
 	IsActive   bool      `json:"is_active" db:",default"`

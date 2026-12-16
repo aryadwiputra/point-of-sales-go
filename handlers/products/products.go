@@ -23,6 +23,8 @@ type StoreProduct struct {
 	Price      int64   `json:"price"`
 	Cost       int64   `json:"cost"`
 	CategoryID int64   `json:"category_id"`
+	MinStock   int     `json:"min_stock"`
+	MaxStock   int     `json:"max_stock"`
 }
 
 func (f *StoreProduct) Rules() validation.Rules {
@@ -104,6 +106,8 @@ func Store(r *web.Request) *web.Response {
 		Price:      form.Price,
 		Cost:       form.Cost,
 		CategoryID: categoryID,
+		MinStock:   form.MinStock,
+		MaxStock:   form.MaxStock,
 		IsActive:   true,
 	}
 	if err := model.Create(r, &product); err != nil {
@@ -133,6 +137,8 @@ type UpdateProduct struct {
 	Price      int64    `json:"price"`
 	Cost       int64    `json:"cost"`
 	CategoryID int64    `json:"category_id"`
+	MinStock   int      `json:"min_stock"`
+	MaxStock   int      `json:"max_stock"`
 	TaxType    *string  `json:"tax_type"`
 	TaxRate    *float64 `json:"tax_rate"`
 	IsActive   bool     `json:"is_active"`
@@ -195,6 +201,8 @@ func Update(r *web.Request) *web.Response {
 	product.Price = form.Price
 	product.Cost = form.Cost
 	product.CategoryID = categoryID
+	product.MinStock = form.MinStock
+	product.MaxStock = form.MaxStock
 	product.TaxType = taxType
 	product.TaxRate = taxRate
 	product.IsActive = form.IsActive

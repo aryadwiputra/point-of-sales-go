@@ -116,3 +116,32 @@ func Deny(r *web.Request) *web.Response {
 
 	return web.Back()
 }
+
+// Aging summarizes the tenant's receivables per aging bucket, plus the
+// collection rate and the top debtors (the Go port of the aging endpoint).
+func Aging(r *web.Request) *web.Response {
+	tenant, _ := tenants.Tenant(r)
+
+	summary, err := actions.ReceivablesAging(r, tenant.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	rate, err := actions.ReceivableCollectionRate(r, tenant.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	debtors, err := actions.TopDebtors(r, tenant.ID, 10)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"data": map[string]any{
+			"aging_summary":   summary,
+			"collection_rate": rate,
+			"top_debtors":     debtors,
+		},
+	})
+}

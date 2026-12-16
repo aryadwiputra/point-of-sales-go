@@ -36,6 +36,7 @@ import (
 	"app/handlers/receivables"
 	"app/handlers/registrations"
 	"app/handlers/reports"
+	"app/handlers/restock"
 	"app/handlers/salesreturns"
 	"app/handlers/sessions"
 	"app/handlers/setup"
@@ -133,6 +134,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	app.Delete("/suppliers/{supplier}", suppliers.Destroy).Name("suppliers.destroy")
 
 	app.Get("/receivables", receivables.Index).Name("receivables.index")
+	app.Get("/receivables/aging", receivables.Aging).Name("receivables.aging")
 	app.Get("/receivables/{receivable}", receivables.Show).Name("receivables.show")
 	app.Post("/receivables/pay", receivables.Pay).Name("receivables.pay")
 	app.Post("/receivable-payments/{payment}/approve", receivables.Approve).Name("receivable-payments.approve")
@@ -156,6 +158,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	app.Get("/reports/sales", reports.Sales).Name("reports.sales")
 	app.Get("/reports/sales/export", reports.ExportSales).Name("reports.sales.export")
+
+	app.Get("/restock", restock.Suggest).Name("restock.suggest")
+	app.Post("/restock", restock.Generate).Name("restock.generate")
+	app.Get("/aging", receivables.Aging).Name("aging.index")
 
 	app.Get("/audits", audits.Index).Name("audits.index")
 
